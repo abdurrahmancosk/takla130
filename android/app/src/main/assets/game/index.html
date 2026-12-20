@@ -8,7 +8,7 @@
 :root {
   --lime: #b9cf1f; --lime-d: #8fa416; --cob: #2b47c4; --ink: #14171b; --panel: rgba(18, 21, 26, 0.86); --panel2: rgba(255, 255, 255, 0.06);
   --line: rgba(255, 255, 255, 0.14); --txt: #f2f4ee; --mut: #a9b0b8; --ok: #4cc48d; --warn: #f0a35c; --bad: #f07272;
-  --sa-l: 0px; --sa-r: 0px; --sa-t: 0px; --sa-b: 0px;
+  --sa-l: 0px; --sa-r: 0px; --sa-t: 0px; --sa-b: 0px; --ad-b: 0px;
   --f: "Roboto", "HarmonyOS Sans", "MiSans", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1013; col
 canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 [hidden] { display: none !important; }
 button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
-.safe { padding-left: max(14px, var(--sa-l)); padding-right: max(14px, var(--sa-r)); padding-top: max(10px, var(--sa-t)); padding-bottom: max(10px, var(--sa-b)); }
+.safe { padding-left: max(14px, var(--sa-l)); padding-right: max(14px, var(--sa-r)); padding-top: max(10px, var(--sa-t)); padding-bottom: calc(max(10px, var(--sa-b)) + var(--ad-b)); }
 
 /* ------------------------------------------------ menüler */
 .screen { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; background: linear-gradient(90deg, rgba(10, 12, 15, 0.92) 0%, rgba(10, 12, 15, 0.55) 55%, rgba(10, 12, 15, 0.2) 100%); }
@@ -155,7 +155,7 @@ tr.me td { color: var(--lime); font-weight: 800; }
       </div>
       <div class="big">
         <button class="btn pri" id="goFree">Serbest sürüş<small>Şehirde gez, rampalarda takla at</small></button>
-        <button class="btn" id="goRace">Yarış<small>Botlara karşı, 3 pist</small></button>
+        <button class="btn" id="goRace">Yarış<small>Botlara karşı, 6 pist</small></button>
         <button class="btn blue" id="goLobby">Wi-Fi çok oyunculu<small>Aynı ağdaki oyuncularla yarış</small></button>
         <button class="btn" id="goGarage">Garaj<small>Dişli seti ve motor</small></button>
         <button class="btn" id="goSettings">Ayarlar<small>Grafik, kontrol, ses</small></button>
@@ -247,7 +247,10 @@ tr.me td { color: var(--lime); font-weight: 800; }
         <label class="toggle"><span>Ses</span><input type="checkbox" id="sSound"></label>
         <div class="row"><span class="note" style="min-width:110px">Ses düzeyi</span><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
         <label class="toggle"><span>Titreşim</span><input type="checkbox" id="sVib"></label>
-        <button class="btn sm" id="sDefaults">Varsayılanlara dön</button></div>
+        <button class="btn sm" id="sDefaults">Varsayılanlara dön</button>
+        <h3>Gizlilik</h3>
+        <button class="btn sm" id="sPrivPol">Gizlilik politikası</button>
+        <button class="btn sm" id="sPrivOpt" hidden>Reklam gizlilik seçenekleri</button></div>
     </div>
   </div>
 </section>

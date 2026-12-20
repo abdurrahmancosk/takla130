@@ -6,6 +6,7 @@ import { Game, DIFF, quatFwd, quatUp } from './game.js';
 import { Net } from './net.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
+import { ads } from './ads.js';
 
 const $ = (id) => document.getElementById(id);
 const native = window.TaklaLan || null;
@@ -57,7 +58,8 @@ function saveBest(t, best) {
 // ------------------------------------------------------------------ ekranlar
 const screens = ['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings', 'sPause', 'sResults'];
 let state = 'menu', returnTo = 'sMenu';
-function show(id) { for (const s of screens) $(s).hidden = s !== id; if (id) refresh[id]?.(); }
+const AD_SCREENS = new Set(['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings']);   // banner yalnızca menülerde
+function show(id) { for (const s of screens) $(s).hidden = s !== id; if (id) refresh[id]?.(); ads.banner(AD_SCREENS.has(id)); }
 function playing(on) {
   for (const id of ['hud', 'ctl', 'actions', 'stickL', 'stickR']) $(id).hidden = !on;
   $('hintL').hidden = $('hintR').hidden = !on || S.controls === 'tek';
@@ -135,6 +137,7 @@ refresh.sGarage = () => {
 
 // ayarlar
 refresh.sSettings = () => {
+  $('sPrivOpt').hidden = !ads.privacyRequired();
   seg($('sQual'), [['oto', 'Otomatik'], ['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']], S.quality, v => { S.quality = v; save(); $('sQualNote').textContent = 'Yeni grafik ayarı için oyun yeniden yükleniyor…'; setTimeout(() => location.reload(), 600); });
   $('sQualNote').textContent = `Şu an: ${QUALITY[qk].label}${S.quality === 'oto' ? ' (otomatik)' : ''}. Kare hızı düşerse çözünürlük kendiliğinden azalır.`;
   seg($('sFps'), [[30, '30'], [60, '60']], S.fps, v => { S.fps = v; save(); });
@@ -152,6 +155,9 @@ refresh.sSettings = () => {
   const rg = (id, k, after) => { const e = $(id); e.value = S[k]; e.oninput = () => { S[k] = +e.value; save(); after && after(); }; };
   rg('sSteer', 'steerGain'); rg('sExpo', 'expo'); rg('sVol', 'volume', () => audio.setEnabled());
 };
+$('sPrivOpt').onclick = () => ads.privacyOptions();
+$('sPrivPol').onclick = () => ads.privacyPolicy();
+window.onAdsState = () => { if (!$('sSettings').hidden) refresh.sSettings(); };
 $('sDefaults').onclick = () => { const keep = { name: S.name, color: S.color, best: S.best }; Object.assign(S, DEF, keep); save(); refresh.sSettings(); audio.setEnabled(); };
 
 // ------------------------------------------------------------------ çok oyunculu lobi
@@ -237,6 +243,7 @@ function showResults(list) {
   const me = list.find(r => r.id === game.player?.id || r.id === net.me.id);
   $('resTitle').textContent = me && !me.dnf ? `${me.pos}. oldun!` : 'Sonuçlar';
   const online = game.race && game.race.online;
+  if (!online) ads.raceFinished();
   $('resAgain').textContent = online ? 'Odaya dön' : 'Tekrar yarış';
   setTimeout(() => { if (state === 'race') { playing(false); show('sResults'); } }, 1800);
 }
@@ -245,9 +252,9 @@ $('resAgain').onclick = () => {
   endSession();
   if (online) {
     if (net.room) { if (net.hosting) { net.room.status = 'wait'; net.room.results = null; net.pushRoom(); } net.mode = 'lobby'; show('sRoom'); } else show('sLobby');
-  } else startRace({ track: W.tracks.indexOf(last.tr), laps: last.laps, bots: S.rBots, diff: S.rDiff, online: false, startLocal: performance.now() + 3500 });
+  } else ads.afterRace(() => startRace({ track: W.tracks.indexOf(last.tr), laps: last.laps, bots: S.rBots, diff: S.rDiff, online: false, startLocal: performance.now() + 3500 }));
 };
-$('resMenu').onclick = () => toMenu();
+$('resMenu').onclick = () => { if (game.race && game.race.online) toMenu(); else ads.afterRace(toMenu); };
 
 // duraklatma
 let paused = false;

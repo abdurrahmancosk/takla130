@@ -5,6 +5,8 @@ import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -29,6 +31,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private LanBridge lan;
+    private AdsBridge ads;
     private float[] safe = new float[] {0, 0, 0, 0};
 
     @Override
@@ -44,7 +47,10 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(14, 16, 19));
-        setContentView(web);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(14, 16, 19));
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
         hideBars();
 
         WebSettings s = web.getSettings();
@@ -82,6 +88,8 @@ public class MainActivity extends Activity {
 
         lan = new LanBridge(this);
         web.addJavascriptInterface(lan, "TaklaLan");
+        ads = new AdsBridge(this, web, root);
+        web.addJavascriptInterface(ads, "TaklaAds");
 
         // ekran çentiği (ön kamera deliği) için güvenli kenar boşlukları -> CSS piksel
         ViewCompat.setOnApplyWindowInsetsListener(web, (v, insets) -> {
@@ -89,10 +97,21 @@ public class MainActivity extends Activity {
             float d = getResources().getDisplayMetrics().density;
             safe = new float[] {c.left / d, c.top / d, c.right / d, c.bottom / d};
             pushSafeArea();
+            if (ads != null) ads.setBottomInset(safe[3]);
             return insets;
         });
 
         if (state == null || web.restoreState(state) == null) web.loadUrl(START);
+
+        // Android 13+: geri hareketi (Android 16 hedefinde onBackPressed artık çağrılmıyor)
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::sendBack);
+        }
+        ads.start();
+    }
+
+    private void sendBack() {
+        if (web != null) web.evaluateJavascript("window.onAndroidBack&&window.onAndroidBack()", null);
     }
 
     private void pushSafeArea() {
@@ -117,8 +136,8 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // geri tuşu oyuna gider: oyunda duraklatır, menüde iki kez basınca çıkar
-        web.evaluateJavascript("window.onAndroidBack&&window.onAndroidBack()", null);
+        // geri tuşu oyuna gider: oyunda duraklatır, menüde iki kez basınca çıkar (Android 12 ve öncesi)
+        sendBack();
     }
 
     @Override
@@ -128,6 +147,7 @@ public class MainActivity extends Activity {
             web.onPause();
         }
         if (lan != null) lan.onPause();
+        if (ads != null) ads.onPause();
         super.onPause();
     }
 
@@ -136,6 +156,7 @@ public class MainActivity extends Activity {
         super.onResume();
         hideBars();
         if (lan != null) lan.onResume();
+        if (ads != null) ads.onResume();
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.onAndroidResume&&window.onAndroidResume()", null);
@@ -151,6 +172,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (lan != null) lan.stop();
+        if (ads != null) ads.destroy();
         if (web != null) {
             web.removeJavascriptInterface("TaklaLan");
             web.destroy();

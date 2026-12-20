@@ -9,3 +9,6 @@ android/.idea/
 android/app/src/main/assets/game/vendor/
 node_modules
 cikti/
+# Play yükleme anahtarı ASLA depoya girmez
+*upload*.p12
+*upload*.jks

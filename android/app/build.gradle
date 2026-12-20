@@ -5,20 +5,43 @@ plugins {
 // GitHub Actions her derlemede sürüm numarasını artırır: yeni APK eskisinin üstüne kurulur
 def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
 
+// AdMob kimlikleri: GitHub "Variables" (ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID) ya da gradle özelliği.
+// Girilmemişse Google'ın TEST kimlikleri kullanılır (reklam görünür ama gelir getirmez).
+def cfg = { String k, String def_ -> (project.findProperty(k) ?: System.getenv(k) ?: def_).toString().trim() }
+def TEST_APP = 'ca-app-pub-3940256099942544~3347511713'
+def TEST_BANNER = 'ca-app-pub-3940256099942544/9214589741'
+def TEST_INTER = 'ca-app-pub-3940256099942544/1033173712'
+def admobApp = cfg('ADMOB_APP_ID', TEST_APP)
+def admobBanner = cfg('ADMOB_BANNER_ID', TEST_BANNER)
+def admobInter = cfg('ADMOB_INTERSTITIAL_ID', TEST_INTER)
+def privacyUrl = 'https://github.com/abdurrahmancosk/takla130/blob/main/GIZLILIK.md'
+
+// Google Play yükleme anahtarı: yalnızca GitHub Secrets'tan gelir (UPLOAD_KEYSTORE_FILE + şifreler). Depoda DURMAZ.
+def upFile = System.getenv('UPLOAD_KEYSTORE_FILE')
+def hasUpload = upFile && file(upFile).exists()
+
 android {
     namespace 'com.takla130.oyun'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.takla130.oyun'
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode runNo
         versionName "1.0.${runNo}"
+        manifestPlaceholders = [admobAppId: admobApp]
+        buildConfigField 'String', 'ADMOB_BANNER_ID', "\"${admobBanner}\""
+        buildConfigField 'String', 'ADMOB_INTERSTITIAL_ID', "\"${admobInter}\""
+        buildConfigField 'String', 'PRIVACY_URL', "\"${privacyUrl}\""
     }
 
-    // Sabit imza: her derleme aynı anahtarla imzalanır, güncelleme yaparken eski sürümü silmen gerekmez.
-    // Bu anahtar yalnızca bu oyun içindir (kişisel kullanım, mağaza değil).
+    buildFeatures {
+        buildConfig true
+    }
+
+    // takla: depodaki kişisel anahtar, yalnızca doğrudan kurulan APK için (eski kurulumların üstüne güncellenir).
+    // play: Google Play'e yüklenen AAB için gizli yükleme anahtarı (GitHub Secrets).
     signingConfigs {
         takla {
             storeFile file('takla130.p12')
@@ -27,15 +50,28 @@ android {
             keyPassword 'takla130oyun'
             storeType 'pkcs12'
         }
+        if (hasUpload) {
+            play {
+                storeFile file(upFile)
+                storePassword System.getenv('UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('UPLOAD_KEY_PASSWORD') ?: System.getenv('UPLOAD_STORE_PASSWORD')
+                storeType 'pkcs12'
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.takla
+            signingConfig = (project.hasProperty('play') && hasUpload) ? signingConfigs.play : signingConfigs.takla
         }
         debug {
             signingConfig signingConfigs.takla
+            // hata ayıklamada her zaman test reklamı (kendi reklamına tıklamak AdMob hesabını kapattırır)
+            manifestPlaceholders = [admobAppId: TEST_APP]
+            buildConfigField 'String', 'ADMOB_BANNER_ID', "\"${TEST_BANNER}\""
+            buildConfigField 'String', 'ADMOB_INTERSTITIAL_ID', "\"${TEST_INTER}\""
         }
     }
 
@@ -53,4 +89,6 @@ android {
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
     implementation 'androidx.core:core:1.13.1'
+    implementation 'com.google.android.gms:play-services-ads:24.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
 }
