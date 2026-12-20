@@ -54,7 +54,8 @@ jobs:
           ADMOB_INTERSTITIAL_ID: ${{ vars.ADMOB_INTERSTITIAL_ID }}
         run: |
           if [ -z "$KEY_B64" ]; then
-            echo "::warning::UPLOAD_KEYSTORE_BASE64 secret yok: Play AAB derlenmedi (yalnızca APK)."
+            echo "::warning::UPLOAD_KEYSTORE_BASE64 secret yok: Play'e yüklenecek AAB üretilmedi (yalnızca derleme denetimi)."
+            ./gradlew bundleRelease --no-daemon
             exit 0
           fi
           echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
