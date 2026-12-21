@@ -36,7 +36,8 @@ Gizlilik politikası bağlantısı:
 
 GitHub'da depo → **Settings → Secrets and variables → Actions**.
 
-**Variables** sekmesi → **New repository variable** (bunlar gizli değildir):
+**Variables** sekmesi: GEREKMEZ. TAKLA-130'un AdMob kimlikleri doğrudan `android/app/build.gradle` içine yazıldı.
+İleride kimlik değiştirmek istersen buraya şu değişkenleri ekleyebilirsin (kodu ezerler):
 
 | Ad | Değer |
 |---|---|

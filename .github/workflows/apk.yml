@@ -64,7 +64,6 @@ jobs:
           mkdir -p ../cikti
           cp app/build/outputs/bundle/release/app-release.aab "../cikti/TAKLA-130-play-v1.0.${{ github.run_number }}.aab"
           rm -f "$RUNNER_TEMP/upload.p12"
-          if [ -z "$ADMOB_APP_ID" ]; then echo "::warning::ADMOB_APP_ID girilmemiş: AAB TEST reklamlarıyla derlendi (gelir getirmez)."; fi
 
       - name: APK'yı adlandır
         run: |
