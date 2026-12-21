@@ -13,7 +13,7 @@ def TEST_BANNER = 'ca-app-pub-3940256099942544/9214589741'
 def TEST_INTER = 'ca-app-pub-3940256099942544/1033173712'
 def admobApp = cfg('ADMOB_APP_ID', 'ca-app-pub-9224155401842814~2737538346')
 def admobBanner = cfg('ADMOB_BANNER_ID', 'ca-app-pub-9224155401842814/7639024587')
-def admobInter = cfg('ADMOB_INTERSTITIAL_ID', TEST_INTER)
+def admobInter = cfg('ADMOB_INTERSTITIAL_ID', 'ca-app-pub-9224155401842814/4788986618')
 def privacyUrl = 'https://github.com/abdurrahmancosk/takla130/blob/main/GIZLILIK.md'
 
 // Google Play yükleme anahtarı: yalnızca GitHub Secrets'tan gelir (UPLOAD_KEYSTORE_FILE + şifreler). Depoda DURMAZ.
