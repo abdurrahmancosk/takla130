@@ -11,7 +11,7 @@ Bu klasörde mağaza için gereken her şey var. Sırayla ilerle.
 | `../../GIZLILIK.md` | Gizlilik politikası (Play Console'a bağlantısı girilecek) |
 
 Gizlilik politikası bağlantısı:
-`https://github.com/abdurrahmancosk/takla130/blob/main/GIZLILIK.md`
+`https://sites.google.com/view/takla130-gizlilik/ana-sayfa`
 
 ---
 

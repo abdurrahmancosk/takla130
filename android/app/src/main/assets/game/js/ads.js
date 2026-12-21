@@ -27,7 +27,7 @@ export const ads = {
   privacyOptions() { try { A && A.privacyOptions(); } catch (e) { /* */ } },
   privacyPolicy() {
     if (A) { try { A.openPrivacyPolicy(); return; } catch (e) { /* */ } }
-    window.open('https://github.com/abdurrahmancosk/takla130/blob/main/GIZLILIK.md', '_blank');
+    window.open('https://sites.google.com/view/takla130-gizlilik/ana-sayfa', '_blank');
   },
 };
 

@@ -1,5 +1,7 @@
 # TAKLA-130 – Gizlilik Politikası / Privacy Policy
 
+Güncel sürüm / Current version: https://sites.google.com/view/takla130-gizlilik/ana-sayfa
+
 Son güncelleme / Last updated: 20 Aralık 2026 / December 20, 2026
 
 ## Türkçe
@@ -34,7 +36,7 @@ Oyun 13 yaş altındaki çocuklara yönelik değildir ve bilerek 13 yaş altınd
 - **Titreşim:** çarpışma ve takla geri bildirimi için.
 
 ### Değişiklikler ve iletişim
-Bu politika değişirse bu sayfa güncellenir. Sorularınız için Google Play'deki uygulama sayfasında yer alan geliştirici e-posta adresine yazabilir veya https://github.com/abdurrahmancosk/takla130/issues adresinden ulaşabilirsiniz.
+Bu politika değişirse bu sayfa güncellenir. Sorularınız için Google Play'deki uygulama sayfasında yer alan geliştirici e-posta adresine yazabilir ulaşabilirsiniz.
 
 ---
 
@@ -70,4 +72,4 @@ The game is not directed at children under 13 and does not knowingly collect dat
 - **Vibration:** for crash and flip feedback.
 
 ### Changes and contact
-If this policy changes, this page will be updated. For questions, use the developer e-mail address on the game's Google Play page or https://github.com/abdurrahmancosk/takla130/issues.
+If this policy changes, this page will be updated. For questions, use the developer e-mail address on the game's Google Play page.
