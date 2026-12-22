@@ -19,9 +19,9 @@ def privacyUrl = 'https://sites.google.com/view/takla130-gizlilik/ana-sayfa'
 // Google Play Oyun Hizmetleri: oyun kimliği ve sıralama tablosu kimlikleri (gizli değildir).
 // Boşsa sıralama özelliği kapalı kalır, oyun normal çalışır.
 def pgsApp = cfg('PGS_APP_ID', '143195701200')
-def lbDay = cfg('PGS_LB_DAY', '')
-def lbWeek = cfg('PGS_LB_WEEK', '')
-def lbMonth = cfg('PGS_LB_MONTH', '')
+def lbDay = cfg('PGS_LB_DAY', 'CgkI0P-DuZUEEAIQAg')
+def lbWeek = cfg('PGS_LB_WEEK', 'CgkI0P-DuZUEEAIQAw')
+def lbMonth = cfg('PGS_LB_MONTH', 'CgkI0P-DuZUEEAIQBA')
 def lbTotal = cfg('PGS_LB_TOTAL', 'CgkI0P-DuZUEEAIQAQ')
 
 // Google Play yükleme anahtarı: yalnızca GitHub Secrets'tan gelir (UPLOAD_KEYSTORE_FILE + şifreler). Depoda DURMAZ.
