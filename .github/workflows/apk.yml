@@ -62,13 +62,13 @@ jobs:
           export UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.p12"
           ./gradlew bundleRelease -Pplay --no-daemon --stacktrace
           mkdir -p ../cikti
-          cp app/build/outputs/bundle/release/app-release.aab "../cikti/TAKLA-130-play-v1.0.${{ github.run_number }}.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "../cikti/TAKLA-130-play-v1.1.${{ github.run_number }}.aab"
           rm -f "$RUNNER_TEMP/upload.p12"
 
       - name: APK'yı adlandır
         run: |
           mkdir -p cikti
-          cp android/app/build/outputs/apk/release/app-release.apk "cikti/TAKLA-130-oyun-v1.0.${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "cikti/TAKLA-130-oyun-v1.1.${{ github.run_number }}.apk"
           ls -la cikti
 
       - name: APK'yı derleme çıktısı olarak sakla
@@ -80,8 +80,8 @@ jobs:
       - name: Sürüm (Releases) sayfasına koy
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: TAKLA-130 Oyun v1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: TAKLA-130 Oyun v1.1.${{ github.run_number }}
           body: |
             Telefona/tablete indirip kurun: aşağıdaki .apk dosyası.
             Google Play Console'a yüklenecek dosya: .aab (yükleme anahtarı eklendiyse).

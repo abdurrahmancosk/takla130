@@ -45,7 +45,7 @@ Oyun 13 yaş altındaki çocuklara yönelik değildir ve bilerek 13 yaş altınd
 - **Titreşim:** çarpışma ve takla geri bildirimi için.
 
 ### Değişiklikler ve iletişim
-Bu politika değişirse bu sayfa güncellenir. Sorularınız için Google Play'deki uygulama sayfasında yer alan geliştirici e-posta adresine yazabilir ulaşabilirsiniz.
+Bu politika değişirse bu sayfa güncellenir. Sorularınız için Google Play'deki uygulama sayfasında yer alan geliştirici e-posta adresine yazabilirsiniz.
 
 ---
 
