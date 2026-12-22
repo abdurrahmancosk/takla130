@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private LanBridge lan;
     private AdsBridge ads;
+    private GamesBridge games;
     private float[] safe = new float[] {0, 0, 0, 0};
 
     @Override
@@ -90,6 +91,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(lan, "TaklaLan");
         ads = new AdsBridge(this, web, root);
         web.addJavascriptInterface(ads, "TaklaAds");
+        games = new GamesBridge(this, web);
+        web.addJavascriptInterface(games, "TaklaGames");
 
         // ekran çentiği (ön kamera deliği) için güvenli kenar boşlukları -> CSS piksel
         ViewCompat.setOnApplyWindowInsetsListener(web, (v, insets) -> {
@@ -108,6 +111,7 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::sendBack);
         }
         ads.start();
+        games.start();
     }
 
     private void sendBack() {

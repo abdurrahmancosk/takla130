@@ -16,6 +16,14 @@ def admobBanner = cfg('ADMOB_BANNER_ID', 'ca-app-pub-9224155401842814/7639024587
 def admobInter = cfg('ADMOB_INTERSTITIAL_ID', 'ca-app-pub-9224155401842814/4788986618')
 def privacyUrl = 'https://sites.google.com/view/takla130-gizlilik/ana-sayfa'
 
+// Google Play Oyun Hizmetleri: oyun kimliği ve sıralama tablosu kimlikleri (gizli değildir).
+// Boşsa sıralama özelliği kapalı kalır, oyun normal çalışır.
+def pgsApp = cfg('PGS_APP_ID', '')
+def lbDay = cfg('PGS_LB_DAY', '')
+def lbWeek = cfg('PGS_LB_WEEK', '')
+def lbMonth = cfg('PGS_LB_MONTH', '')
+def lbTotal = cfg('PGS_LB_TOTAL', '')
+
 // Google Play yükleme anahtarı: yalnızca GitHub Secrets'tan gelir (UPLOAD_KEYSTORE_FILE + şifreler). Depoda DURMAZ.
 def upFile = System.getenv('UPLOAD_KEYSTORE_FILE')
 def hasUpload = upFile && file(upFile).exists()
@@ -29,11 +37,17 @@ android {
         minSdk 24
         targetSdk 36
         versionCode runNo
-        versionName "1.0.${runNo}"
+        versionName "1.1.${runNo}"
         manifestPlaceholders = [admobAppId: admobApp]
         buildConfigField 'String', 'ADMOB_BANNER_ID', "\"${admobBanner}\""
         buildConfigField 'String', 'ADMOB_INTERSTITIAL_ID', "\"${admobInter}\""
         buildConfigField 'String', 'PRIVACY_URL', "\"${privacyUrl}\""
+        resValue 'string', 'game_services_project_id', (pgsApp ?: '0')
+        buildConfigField 'boolean', 'PGS_ENABLED', (pgsApp ? 'true' : 'false')
+        buildConfigField 'String', 'LB_DAY', "\"${lbDay}\""
+        buildConfigField 'String', 'LB_WEEK', "\"${lbWeek}\""
+        buildConfigField 'String', 'LB_MONTH', "\"${lbMonth}\""
+        buildConfigField 'String', 'LB_TOTAL', "\"${lbTotal}\""
     }
 
     buildFeatures {
@@ -91,4 +105,5 @@ dependencies {
     implementation 'androidx.core:core:1.13.1'
     implementation 'com.google.android.gms:play-services-ads:24.4.0'
     implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
+    implementation 'com.google.android.gms:play-services-games-v2:21.0.0'
 }

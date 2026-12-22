@@ -7,6 +7,8 @@ import { Net } from './net.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { ads } from './ads.js';
+import { Score, periods, left } from './score.js';
+import { games } from './games.js';
 
 const $ = (id) => document.getElementById(id);
 const native = window.TaklaLan || null;
@@ -21,6 +23,8 @@ const S = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('takla1
 if (!S.name) S.name = 'Pilot' + Math.floor(10 + Math.random() * 89);
 const save = () => { try { localStorage.setItem('takla130', JSON.stringify(S)); } catch (e) { } };
 save();
+const score = new Score();
+const nf = (n) => Math.round(n).toLocaleString('tr-TR');
 
 // ------------------------------------------------------------------ kurulum
 const AQ = autoQuality();
@@ -39,7 +43,7 @@ const hud = {
   toast(t, ms = 1200) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); },
   lap(n, of, lt, best) { $('hLast').textContent = fmt(lt); $('hBest').textContent = fmt(best); $('lapInfo').hidden = false; if (n < of) this.toast(n === of - 1 ? 'SON TUR!' : `TUR ${n + 1}`); },
   wrong(on) { $('wrongWrap').hidden = !on; },
-  finished(t, best) { this.toast('BİTTİ! ' + fmt(t), 2500); vib(120); saveBest(t, best); },
+  finished(t, best) { this.toast('BİTTİ! ' + fmt(t), 2500); vib(120); lastRecord = saveBest(t, best); },
   results(list) { showResults(list); },
 };
 const game = new Game({ R, W, net, settings: S, hud, audio, buildDecor: (tr) => buildTrackDecor(R.scene, tr),
@@ -48,17 +52,20 @@ const game = new Game({ R, W, net, settings: S, hud, audio, buildDecor: (tr) => 
 });
 
 function fmt(t) { if (!t && t !== 0) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1).replace('.', ',')}`; }
-function saveBest(t, best) {
-  if (!game.race || game.race.online) return;
+let lastRecord = null;
+function saveBest(t, best) {           // önceki rekor kırıldıysa { key } döndürür (ilk rekor sayılmaz)
+  if (!game.race || game.race.online) return null;
   const k = game.race.tr.id + '_' + game.race.laps, b = S.best[k] || {};
+  const broke = !!(b.total && t < b.total);
   if (!b.total || t < b.total) b.total = t; if (best && (!b.lap || best < b.lap)) b.lap = best;
   S.best[k] = b; save();
+  return broke ? { key: k } : null;
 }
 
 // ------------------------------------------------------------------ ekranlar
-const screens = ['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings', 'sPause', 'sResults'];
+const screens = ['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings', 'sRank', 'sPause', 'sResults'];
 let state = 'menu', returnTo = 'sMenu';
-const AD_SCREENS = new Set(['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings']);   // banner yalnızca menülerde
+const AD_SCREENS = new Set(['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings', 'sRank']);   // banner yalnızca menülerde
 function show(id) { for (const s of screens) $(s).hidden = s !== id; if (id) refresh[id]?.(); ads.banner(AD_SCREENS.has(id)); }
 function playing(on) {
   for (const id of ['hud', 'ctl', 'actions', 'stickL', 'stickR']) $(id).hidden = !on;
@@ -87,9 +94,11 @@ $('goRace').onclick = () => { returnTo = 'sMenu'; show('sRace'); };
 $('goLobby').onclick = () => { returnTo = 'sMenu'; net.mode = 'menu'; show('sLobby'); };
 $('goGarage').onclick = () => { returnTo = 'sMenu'; show('sGarage'); };
 $('goSettings').onclick = () => { returnTo = 'sMenu'; show('sSettings'); };
+$('goRank').onclick = () => { returnTo = 'sMenu'; show('sRank'); };
 
 const refresh = {};
-refresh.sMenu = () => { updateStatus(); };
+refresh.sMenu = () => { updateStatus(); menuPoints(); };
+function menuPoints() { const v = score.view; $('goRankNote').textContent = v.day ? `Bugün ${nf(v.day)} puan · bu ay ${nf(v.month)}` : 'Günlük · haftalık · aylık'; }
 function updateStatus() {
   const inf = net.info(), others = [...net.peers.values()].filter(p => !p.bot).length;
   const where = net.tr.kind === 'wifi' ? (inf.ip ? `Wi-Fi: ${inf.ip}` : 'Wi-Fi bağlı değil') : 'Tarayıcı modu (aynı tarayıcıdaki sekmeler)';
@@ -228,7 +237,7 @@ function startRace(o) {
   $('raceInfo').hidden = false; $('lapInfo').hidden = true;
   drawMiniBase(game.race.tr); lastCount = 99; paused = false;
 }
-function endSession() { game.dispose(); state = 'menu'; playing(false); paused = false; if (net.room && !net.room.status) net.mode = 'menu'; }
+function endSession() { pushScore(); game.dispose(); state = 'menu'; playing(false); paused = false; if (net.room && !net.room.status) net.mode = 'menu'; }
 function toMenu() {
   if (net.room) net.leaveRoom();
   net.mode = 'menu'; endSession(); show('sMenu');
@@ -243,10 +252,35 @@ function showResults(list) {
   const me = list.find(r => r.id === game.player?.id || r.id === net.me.id);
   $('resTitle').textContent = me && !me.dnf ? `${me.pos}. oldun!` : 'Sonuçlar';
   const online = game.race && game.race.online;
+  awardRace(list, me);
   if (!online) ads.raceFinished();
   $('resAgain').textContent = online ? 'Odaya dön' : 'Tekrar yarış';
   setTimeout(() => { if (state === 'race') { playing(false); show('sResults'); } }, 1800);
 }
+function awardRace(list, me) {
+  const box = $('resPts'), R = game.race; box.hidden = true;
+  if (!R || !me) return;
+  if (me.dnf) { box.hidden = false; $('resPtsList').innerHTML = '<p class="note">Yarışı bitiremedin, bu yarıştan puan yok.</p>'; $('resPtsTotal').textContent = ''; $('resPtsNote').textContent = ''; return; }
+  const humans = list.filter(r => !r.bot).length, rec = lastRecord; lastRecord = null;
+  const res = score.race({ pos: me.pos, racers: list.length, diff: R.online ? 'orta' : S.rDiff, track: R.tr.id, len: R.tr.len, laps: R.laps, time: me.time,
+    online: R.online, humans, record: !!rec, recKey: rec && rec.key });
+  box.hidden = false;
+  $('resPtsList').innerHTML = '';
+  for (const it of res.items) { const d = document.createElement('div'); d.className = 'gain'; d.innerHTML = '<span></span><b></b>';
+    d.querySelector('span').textContent = it.t; if (it.note) { const sm = document.createElement('small'); sm.textContent = it.note; d.querySelector('span').appendChild(sm); }
+    d.querySelector('b').textContent = '+' + nf(it.v); $('resPtsList').appendChild(d); }
+  const v = score.view;
+  $('resPtsTotal').textContent = '+' + nf(res.total) + ' puan';
+  $('resPtsNote').textContent = (res.capped ? 'Günlük 2.000 puan sınırına ulaştın. ' : '') + `Bugün ${nf(v.day)} · bu hafta ${nf(v.week)} · bu ay ${nf(v.month)}`;
+  pushScore();
+  if (games.state.signedIn) setTimeout(async () => {
+    const m = await games.mine('day'), p = periods();
+    if (m && Math.floor(m.raw / 1e7) === p.day && m.rank > 0 && !$('sResults').hidden) $('resPtsNote').textContent += ` · günlük sıran: ${m.rank}.`;
+  }, 2500);
+}
+let pushedAt = 0;
+function pushScore() { pushedAt = performance.now(); games.submit(score.submission()); }
+
 $('resAgain').onclick = () => {
   const online = game.race && game.race.online, last = game.race;
   endSession();
@@ -255,6 +289,76 @@ $('resAgain').onclick = () => {
   } else ads.afterRace(() => startRace({ track: W.tracks.indexOf(last.tr), laps: last.laps, bots: S.rBots, diff: S.rDiff, online: false, startLocal: performance.now() + 3500 }));
 };
 $('resMenu').onclick = () => { if (game.race && game.race.online) toMenu(); else ads.afterRace(toMenu); };
+
+// ------------------------------------------------------------------ sıralama (Google Play Oyunlar)
+const TABS = [['day', 'Günlük'], ['week', 'Haftalık'], ['month', 'Aylık'], ['total', 'Tüm zamanlar']];
+let rkTab = 'day', rkSeq = 0;
+refresh.sRank = () => {
+  seg($('rkTab'), TABS, rkTab, v => { rkTab = v; rankLeft(); loadBoard(); });
+  rankMine(); rankLeft(); loadBoard();
+};
+function rankLeft() {
+  if (rkTab === 'total') { $('rkLeft').textContent = 'Hiç sıfırlanmaz'; return; }
+  const p = periods(); $('rkLeft').textContent = 'Yenilenmesine ' + left(p.ends[rkTab] - Date.now());
+}
+function rankMine() {
+  const v = score.view;
+  $('rkMine').innerHTML = `<span>Bugün</span><b>${nf(v.day)}</b><span>Bu hafta</span><b>${nf(v.week)}</b><span>Bu ay</span><b>${nf(v.month)}</b><span>Toplam</span><b>${nf(v.total)}</b>`;
+  const g = games.state, box = $('rkSign'); box.innerHTML = '';
+  $('rkNative').hidden = !g.signedIn;
+  if (!games.native) { box.innerHTML = '<p class="note">Sıralama, oyunun Google Play\'den indirilen Android sürümünde çalışır. Puanların bu cihazda birikiyor.</p>'; return; }
+  if (!g.available) { box.innerHTML = '<p class="note">Sıralama bu sürümde henüz açık değil. Puanların bu cihazda birikiyor, açılınca tabloya aktarılacak.</p>'; return; }
+  if (g.signedIn) { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Play Oyunlar: ' + (g.name || 'giriş yapıldı') + '. Puanların tablolara otomatik gönderiliyor.'; box.appendChild(n); return; }
+  box.innerHTML = '<p class="note">Tablolarda görünmek için Play Oyunlar ile giriş yap. Puanların kaybolmaz: girişten sonra aktarılır.</p>';
+  const b = document.createElement('button'); b.className = 'btn sm pri'; b.textContent = 'Play Oyunlar ile giriş yap'; b.onclick = () => games.signIn(); box.appendChild(b);
+}
+function rkRow(r) {
+  const d = document.createElement('div'); d.className = 'rk' + (r.rank <= 3 ? ' g' + r.rank : '') + (r.me ? ' me' : '');
+  d.innerHTML = '<span class="n"></span><span class="av"></span><span class="nm"></span><span class="pt"></span>';
+  d.querySelector('.n').textContent = r.rank > 0 ? r.rank : '–';
+  const av = d.querySelector('.av'), img = r.icon && games.avatar(r.icon);
+  if (img) av.style.backgroundImage = `url(${img})`; else av.textContent = (r.name || '?').trim().charAt(0).toLocaleUpperCase('tr-TR');
+  if (r.icon) av.dataset.icon = r.icon;
+  d.querySelector('.nm').textContent = r.name || 'Oyuncu';
+  d.querySelector('.pt').textContent = nf(r.pts);
+  return d;
+}
+games.onAvatar((uri, data) => { document.querySelectorAll('.rk .av').forEach(a => { if (a.dataset.icon === uri) { a.textContent = ''; a.style.backgroundImage = `url(${data})`; } }); });
+async function loadBoard(force) {
+  const list = $('rkList'), meBox = $('rkMe'), seq = ++rkSeq, tab = rkTab, g = games.state;
+  meBox.innerHTML = '';
+  const msg = (t) => { list.innerHTML = ''; const e = document.createElement('div'); e.className = 'empty'; e.textContent = t; list.appendChild(e); };
+  if (!games.native) return msg('Sıralama tabloları yalnızca Android uygulamasında görünür.');
+  if (!g.available) return msg('Sıralama yakında açılacak.');
+  if (!g.signedIn) return msg('Tabloyu görmek için Play Oyunlar ile giriş yap.');
+  msg('Yükleniyor…');
+  const { rows, err } = await games.board(tab, force);
+  if (seq !== rkSeq) return;
+  if (err && !rows.length) return msg(err === 'zaman' || err === 'hata' ? 'Tablo yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.' : 'Tablo şu an kullanılamıyor.');
+  list.innerHTML = '';
+  if (!rows.length) msg(tab === 'total' ? 'Henüz kimse puan almadı. İlk sen ol!' : 'Bu dönemde henüz kimse puan almadı. İlk sen ol!');
+  for (const r of rows) list.appendChild(rkRow(r));
+  if (rows.some(r => r.me)) return;
+  const m = await games.mine(tab); if (seq !== rkSeq) return;
+  const p = periods(), pts = m ? (tab === 'total' ? m.raw : (Math.floor(m.raw / 1e7) === p[tab] ? m.raw % 1e7 : null)) : null;
+  const row = pts ? rkRow({ rank: m.rank, name: 'Sen' + (g.name ? ' (' + g.name + ')' : ''), pts, me: true }) : null;
+  if (row) { row.classList.add('rkme'); meBox.appendChild(row); }
+  else { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Bu dönemde henüz puanın yok. Bir yarış bitir ya da takla at!'; meBox.appendChild(e); }
+}
+$('rkNative').onclick = () => games.showAll();
+// giriş durumu değişince: tablodaki puan buradakinden büyükse (başka cihaz / yeniden kurulum) onu al, sonra gönder
+let adopted = false;
+games.on(async (st) => {
+  if (st.signedIn && !adopted) {
+    adopted = true;
+    for (const k of ['day', 'week', 'month', 'total']) { const m = await games.mine(k); if (m) score.adopt(k, m.raw); }
+    pushScore();
+  }
+  if (!$('sRank').hidden) { rankMine(); loadBoard(); }
+  if (!$('sMenu').hidden) menuPoints();
+});
+games.refresh();
+setInterval(() => { if (!$('sRank').hidden) rankLeft(); }, 30000);
 
 // duraklatma
 let paused = false;
@@ -286,7 +390,7 @@ window.onAndroidBack = () => {
   }
   show('sMenu');
 };
-window.onAndroidPause = () => { if (state !== 'menu' && !paused && !(game.race && game.race.online)) pause(true); audio.pause(true); };
+window.onAndroidPause = () => { if (performance.now() - pushedAt > 5000) pushScore(); if (state !== 'menu' && !paused && !(game.race && game.race.online)) pause(true); audio.pause(true); };
 window.onAndroidResume = () => { if (state === 'menu' || paused) audio.pause(false); };
 window.setSafeArea = (l, t, r, b) => { const st = document.documentElement.style; st.setProperty('--sa-l', l + 'px'); st.setProperty('--sa-t', t + 'px'); st.setProperty('--sa-r', r + 'px'); st.setProperty('--sa-b', b + 'px'); };
 document.addEventListener('keydown', (e) => { if (e.code === 'Escape') window.onAndroidBack(); });
@@ -392,7 +496,7 @@ function gameFeedback(dt) {
   audio.motorsFrom(tm.side);
   if (prevV) { const dv = Math.hypot(S2.v[0] - prevV[0], S2.v[1] - prevV[1], S2.v[2] - prevV[2]) / Math.max(dt, 1 / 120); if (dv > 25) { audio.bump(dv / 80); if (dv > 45) vib(Math.min(60, dv / 2)); } }
   prevV = S2.v.slice();
-  if (S2.flips > prevFlips) { hud.toast('TAKLA!'); vib(30); }
+  if (S2.flips > prevFlips) { const g = score.flip(); hud.toast(g ? 'TAKLA! +' + g : 'TAKLA!'); vib(30); }
   prevFlips = S2.flips;
   $('bFlip').classList.toggle('cool', P.flipT > 0);
   // geri sayım
@@ -426,4 +530,4 @@ function updateHud() {
   } catch (e) { console.warn('model yüklenemedi, basit araç kullanılacak', e); }
   $('loading').hidden = true; show('sMenu'); requestAnimationFrame(loop);
 })();
-window.__game = { game, net, W, S, input };       // test için
+window.__game = { game, net, W, S, input, score, showResults, show };       // test için
