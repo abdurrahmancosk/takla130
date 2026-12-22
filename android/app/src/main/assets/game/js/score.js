@@ -4,6 +4,8 @@
 // "dönem numarası × 10^7 + dönem puanı" gönderilir: yeni dönemin puanları eskilerden hep büyük olur, liste başında yalnızca
 // bu dönemde oynayanlar kalır; oyun okurken dönemi ayırıp puanı gösterir. "Toplam" tablosu düz ömür boyu toplamdır.
 
+import { L, dec } from './i18n.js';
+
 export const TZ_MS = 3 * 3600e3;            // Türkiye: UTC+3
 export const BASE = 1e7;                    // dönem kodlaması çarpanı (dönem puanı < 10 milyon)
 const DAY = 86400e3;
@@ -97,7 +99,7 @@ export class Score {
     const fDist = Math.max(0.5, Math.min(1.6, Math.sqrt(dist / R.refDist)));
     const fOnline = o.online && (o.humans || 0) >= 2 ? R.online : 1;
     let pts = Math.min(R.raceCap, base * fDiff * fRiv * fTrack * fDist * fOnline);
-    items.push({ t: `${o.pos}. oldun`, v: Math.round(pts), note: factorsNote({ fDiff, fRiv, fTrack, fDist, fOnline, online: o.online }) });
+    items.push({ t: '{0}. oldun', a: [o.pos], v: Math.round(pts), note: factorsNote({ fDiff, fRiv, fTrack, fDist, fOnline, online: o.online }) });
     const d = this.s.day;
     if (o.record && !d.rec.includes(o.recKey)) { d.rec.push(o.recKey); items.push({ t: 'Kendi rekorunu kırdın', v: R.record }); }
     if (!d.first) { d.first = true; items.push({ t: 'Günün ilk yarışı', v: R.firstRace }); }
@@ -127,10 +129,10 @@ export class Score {
 }
 
 function factorsNote(f) {
-  const x = (v) => '×' + String(Math.round(v * 100) / 100).replace('.', ',');
+  const x = (v) => '×' + String(Math.round(v * 100) / 100).replace('.', dec());
   const parts = [];
-  if (!f.online) parts.push('zorluk ' + x(f.fDiff));
-  parts.push('rakip ' + x(f.fRiv), 'pist ' + x(f.fTrack), 'mesafe ' + x(f.fDist));
+  if (!f.online) parts.push(L('zorluk') + ' ' + x(f.fDiff));
+  parts.push(L('rakip') + ' ' + x(f.fRiv), L('pist') + ' ' + x(f.fTrack), L('mesafe') + ' ' + x(f.fDist));
   if (f.fOnline > 1) parts.push('Wi-Fi ' + x(f.fOnline));
   return parts.join(' · ');
 }
@@ -138,5 +140,5 @@ function factorsNote(f) {
 // kalan süre: "5 sa 12 dk"
 export function left(ms) {
   const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
-  return d ? `${d} gün ${h} sa` : h ? `${h} sa ${mm} dk` : `${mm} dk`;
+  return d ? L('{0} gün {1} sa', d, h) : h ? L('{0} sa {1} dk', h, mm) : L('{0} dk', mm);
 }

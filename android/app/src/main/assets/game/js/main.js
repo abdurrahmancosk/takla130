@@ -9,6 +9,7 @@ import { Audio } from './audio.js';
 import { ads } from './ads.js';
 import { Score, periods, left } from './score.js';
 import { games } from './games.js';
+import { L, LANGS, setLang, detect, nf, dec } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const native = window.TaklaLan || null;
@@ -24,7 +25,6 @@ if (!S.name) S.name = 'Pilot' + Math.floor(10 + Math.random() * 89);
 const save = () => { try { localStorage.setItem('takla130', JSON.stringify(S)); } catch (e) { } };
 save();
 const score = new Score();
-const nf = (n) => Math.round(n).toLocaleString('tr-TR');
 
 // ------------------------------------------------------------------ kurulum
 const AQ = autoQuality();
@@ -40,10 +40,10 @@ const vib = (ms) => { if (!S.vib) return; try { if (native && native.vibrate) na
 
 let toastT = 0;
 const hud = {
-  toast(t, ms = 1200) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); },
-  lap(n, of, lt, best) { $('hLast').textContent = fmt(lt); $('hBest').textContent = fmt(best); $('lapInfo').hidden = false; if (n < of) this.toast(n === of - 1 ? 'SON TUR!' : `TUR ${n + 1}`); },
+  toast(t, ms = 1200) { const el = $('toast'); el.textContent = L(t); el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); },
+  lap(n, of, lt, best) { $('hLast').textContent = fmt(lt); $('hBest').textContent = fmt(best); $('lapInfo').hidden = false; if (n < of) this.toast(n === of - 1 ? 'SON TUR!' : L('TUR {0}', n + 1)); },
   wrong(on) { $('wrongWrap').hidden = !on; },
-  finished(t, best) { this.toast('BİTTİ! ' + fmt(t), 2500); vib(120); lastRecord = saveBest(t, best); },
+  finished(t, best) { this.toast(L('BİTTİ! {0}', fmt(t)), 2500); vib(120); lastRecord = saveBest(t, best); },
   results(list) { showResults(list); },
 };
 const game = new Game({ R, W, net, settings: S, hud, audio, buildDecor: (tr) => buildTrackDecor(R.scene, tr),
@@ -51,7 +51,7 @@ const game = new Game({ R, W, net, settings: S, hud, audio, buildDecor: (tr) => 
   onImpact: (d, a, kind) => { if (d === game.player) { audio.bump(Math.min(1, a / 2)); if (a > 1) vib(Math.min(70, 20 + a * 15)); if (kind === 'building' || kind === 'wall') { if (a > 1.1) hud.toast('ÇARPTI!', 700); } } },
 });
 
-function fmt(t) { if (!t && t !== 0) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1).replace('.', ',')}`; }
+function fmt(t) { if (!t && t !== 0) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1).replace('.', dec())}`; }
 let lastRecord = null;
 function saveBest(t, best) {           // önceki rekor kırıldıysa { key } döndürür (ilk rekor sayılmaz)
   if (!game.race || game.race.online) return null;
@@ -98,12 +98,12 @@ $('goRank').onclick = () => { returnTo = 'sMenu'; show('sRank'); };
 
 const refresh = {};
 refresh.sMenu = () => { updateStatus(); menuPoints(); };
-function menuPoints() { const v = score.view; $('goRankNote').textContent = v.day ? `Bugün ${nf(v.day)} puan · bu ay ${nf(v.month)}` : 'Günlük · haftalık · aylık'; }
+function menuPoints() { const v = score.view; $('goRankNote').textContent = v.day ? L('Bugün {0} puan · bu ay {1}', nf(v.day), nf(v.month)) : L('Günlük · haftalık · aylık'); }
 function updateStatus() {
   const inf = net.info(), others = [...net.peers.values()].filter(p => !p.bot).length;
-  const where = net.tr.kind === 'wifi' ? (inf.ip ? `Wi-Fi: ${inf.ip}` : 'Wi-Fi bağlı değil') : 'Tarayıcı modu (aynı tarayıcıdaki sekmeler)';
-  const txt = `${where} · ağda <b>${others}</b> oyuncu görünüyor`;
-  $('netStatus').innerHTML = txt; $('lobbyStatus').innerHTML = txt + ` · cihaz GPU: ${AQ.gpu.slice(0, 40) || '?'}`;
+  const where = net.tr.kind === 'wifi' ? (inf.ip ? `Wi-Fi: ${inf.ip}` : L('Wi-Fi bağlı değil')) : L('Tarayıcı modu (aynı tarayıcıdaki sekmeler)');
+  const txt = L('{0} · ağda <b>{1}</b> oyuncu görünüyor', where, others);
+  $('netStatus').innerHTML = txt; $('lobbyStatus').innerHTML = txt + ` · ${L('cihaz GPU')}: ${AQ.gpu.slice(0, 40) || '?'}`;
 }
 
 // yarış kurulumu
@@ -119,43 +119,44 @@ refresh.sRace = () => {
   W.tracks.forEach((tr, i) => {
     const b = document.createElement('button'); b.className = 'track' + (i === S.rTrack ? ' on' : '');
     const best = S.best[tr.id + '_' + S.rLaps];
-    b.innerHTML = `<b>${tr.name}</b><span class="note">${tr.desc} · ${tr.len.toFixed(0)} m${best && best.total ? ' · rekor ' + fmt(best.total) : ''}</span><canvas></canvas>`;
+    b.innerHTML = `<b>${L(tr.name)}</b><span class="note">${L(tr.desc)} · ${tr.len.toFixed(0)} m${best && best.total ? ' · ' + L('rekor') + ' ' + fmt(best.total) : ''}</span><canvas></canvas>`;
     trackThumb(b.querySelector('canvas'), tr);
     b.onclick = () => { S.rTrack = i; save(); refresh.sRace(); }; tc.appendChild(b);
   });
   seg($('rLaps'), [[1, '1'], [2, '2'], [3, '3'], [5, '5']], S.rLaps, v => { S.rLaps = v; save(); refresh.sRace(); });
   seg($('rBots'), [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], S.rBots, v => { S.rBots = v; save(); });
-  seg($('rDiff'), Object.entries(DIFF).map(([k, d]) => [k, d.name]), S.rDiff, v => { S.rDiff = v; save(); });
+  seg($('rDiff'), Object.entries(DIFF).map(([k, d]) => [k, L(d.name)]), S.rDiff, v => { S.rDiff = v; save(); });
 };
 $('rStart').onclick = () => startRace({ track: S.rTrack, laps: S.rLaps, bots: S.rBots, diff: S.rDiff, online: false, startLocal: performance.now() + 3500 });
 
 // garaj
 refresh.sGarage = () => {
-  const GN = { DENGE: 'Denge 15,7:1', TAKLA: 'Takla 17,9:1', HIZ: 'Hız 13,9:1' }, MN = { strong: '3V tipi', medium: 'Standart', weak: '6V tipi' };
+  const GN = { DENGE: L('Denge') + ' 15,7:1', TAKLA: L('Takla') + ' 17,9:1', HIZ: L('Hız') + ' 13,9:1' }, MN = { strong: L('3V tipi'), medium: L('Standart'), weak: L('6V tipi') };
   seg($('gGear'), Object.entries(GN), S.gear, v => { S.gear = v; save(); stats(); });
   seg($('gMotor'), Object.entries(MN), S.motor, v => { S.motor = v; save(); stats(); });
-  $('gGearNote').textContent = 'Aynı deliklere takılan üç set: Takla daha çok tork, Hız daha çok tepe hız.';
-  $('gMotorNote').textContent = 'Motorunun uçları arası 1,5–3 Ω ise 3V tipi, 6 Ω ve üstüyse 6V tipidir.';
+  $('gGearNote').textContent = L('Aynı deliklere takılan üç set: Takla daha çok tork, Hız daha çok tepe hız.');
+  $('gMotorNote').textContent = L('Motorunun uçları arası 1,5–3 Ω ise 3V tipi, 6 Ω ve üstüyse 6V tipidir.');
   stats();
   function stats() {
-    const g = GARAGE[S.gear + '_' + S.motor], rows = [['Tepe hız', g.top, 15, `${String(g.top).replace('.', ',')} km/h`], ['0–5 km/h', g.t5 ? 1 / g.t5 : 0, 5, g.t5 ? `${String(g.t5).replace('.', ',')} s` : 'ulaşamaz'],
-      ['Takla', S.motor === 'weak' ? 0.5 : 1, 1, S.motor === 'weak' ? 'zor' : 'kolay']];
+    const g = GARAGE[S.gear + '_' + S.motor], rows = [[L('Tepe hız'), g.top, 15, `${String(g.top).replace('.', dec())} km/h`], ['0–5 km/h', g.t5 ? 1 / g.t5 : 0, 5, g.t5 ? `${String(g.t5).replace('.', dec())} s` : L('ulaşamaz')],
+      [L('Takla'), S.motor === 'weak' ? 0.5 : 1, 1, S.motor === 'weak' ? L('zor') : L('kolay')]];
     $('gStats').innerHTML = rows.map(([n, v, mx, t]) => `<div class="stat"><span>${n}</span><span class="bar"><i style="width:${Math.min(100, v / mx * 100)}%"></i></span><b>${t}</b></div>`).join('');
   }
 };
 
 // ayarlar
 refresh.sSettings = () => {
+  seg($('sLang'), LANGS, S.lang, async v => { S.lang = v; save(); await setLang(v); refresh.sSettings(); menuPoints(); updateStatus(); });
   $('sPrivOpt').hidden = !ads.privacyRequired();
-  seg($('sQual'), [['oto', 'Otomatik'], ['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']], S.quality, v => { S.quality = v; save(); $('sQualNote').textContent = 'Yeni grafik ayarı için oyun yeniden yükleniyor…'; setTimeout(() => location.reload(), 600); });
-  $('sQualNote').textContent = `Şu an: ${QUALITY[qk].label}${S.quality === 'oto' ? ' (otomatik)' : ''}. Kare hızı düşerse çözünürlük kendiliğinden azalır.`;
+  seg($('sQual'), [['oto', L('Otomatik')], ['dusuk', L('Düşük')], ['orta', L('Orta')], ['yuksek', L('Yüksek')]], S.quality, v => { S.quality = v; save(); $('sQualNote').textContent = L('Yeni grafik ayarı için oyun yeniden yükleniyor…'); setTimeout(() => location.reload(), 600); });
+  $('sQualNote').textContent = L('Şu an: {0}. Kare hızı düşerse çözünürlük kendiliğinden azalır.', L(QUALITY[qk].label) + (S.quality === 'oto' ? ' (' + L('otomatik') + ')' : ''));
   seg($('sFps'), [[30, '30'], [60, '60']], S.fps, v => { S.fps = v; save(); });
-  seg($('sCam'), [['takip', 'Takip'], ['uzak', 'Uzak'], ['ust', 'Üstten'], ['surucu', 'Sürücü']], S.cam, v => { S.cam = v; save(); });
-  seg($('sCtl'), [['iki', 'İki çubuk (kumanda gibi)'], ['tek', 'Tek çubuk'], ['egim', 'Eğerek dön']], S.controls, v => { S.controls = v; save(); $('tiltBox').hidden = v !== 'egim'; input.calibrate(); });
+  seg($('sCam'), [['takip', L('Takip')], ['uzak', L('Uzak')], ['ust', L('Üstten')], ['surucu', L('Sürücü')]], S.cam, v => { S.cam = v; save(); });
+  seg($('sCtl'), [['iki', L('İki çubuk (kumanda gibi)')], ['tek', L('Tek çubuk')], ['egim', L('Eğerek dön')]], S.controls, v => { S.controls = v; save(); $('tiltBox').hidden = v !== 'egim'; input.calibrate(); });
   $('tiltBox').hidden = S.controls !== 'egim';
   const AN = { kapali: 'Gerçek araç: yüksek hızda dönüş zor.', normal: 'Önerilen: yüksek hızda keskin döner, kaymaz.', guclu: 'En kolay: dar virajlar, en çok tutunma.' };
-  seg($('sAssist'), [['kapali', 'Kapalı'], ['normal', 'Normal'], ['guclu', 'Güçlü']], S.assist, v => { S.assist = v; save(); $('sAssistNote').textContent = AN[v]; });
-  $('sAssistNote').textContent = AN[S.assist] || '';
+  seg($('sAssist'), [['kapali', L('Kapalı')], ['normal', L('Normal')], ['guclu', L('Güçlü')]], S.assist, v => { S.assist = v; save(); $('sAssistNote').textContent = L(AN[v]); });
+  $('sAssistNote').textContent = L(AN[S.assist] || '');
   $('sTiltInv').checked = !!S.tiltInvert; $('sTiltInv').onchange = () => { S.tiltInvert = $('sTiltInv').checked; save(); };
   $('sTiltMax').value = S.tiltMax; $('sTiltMax').oninput = () => { S.tiltMax = +$('sTiltMax').value; save(); };
   $('sTiltZero').onclick = () => { input.calibrate(); hud.toast('Eğim ortalandı', 900); };
@@ -173,38 +174,38 @@ $('sDefaults').onclick = () => { const keep = { name: S.name, color: S.color, be
 refresh.sLobby = () => {
   updateStatus();
   const peers = [...net.peers.values()].filter(p => !p.bot);
-  const MODE = { menu: 'menüde', free: 'serbest sürüşte', lobby: 'odada', race: 'yarışta' };
-  $('peerList').innerHTML = peers.length ? '' : '<div class="empty">Henüz kimse görünmüyor. Diğer cihazlarda oyunu açın.</div>';
+  const MODE = { menu: L('menüde'), free: L('serbest sürüşte'), lobby: L('odada'), race: L('yarışta') };
+  $('peerList').innerHTML = peers.length ? '' : '<div class="empty">' + L('Henüz kimse görünmüyor. Diğer cihazlarda oyunu açın.') + '</div>';
   for (const p of peers) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<i class="dot"></i><span class="grow"></span><span class="meta"></span>`;
     d.querySelector('.dot').style.background = p.color; d.querySelector('.grow').textContent = p.name; d.querySelector('.meta').textContent = MODE[p.mode] || ''; $('peerList').appendChild(d); }
   const rooms = peers.filter(p => p.host);
-  $('roomList').innerHTML = rooms.length ? '' : '<div class="empty">Açık oda yok. Sağdan bir oda kurabilirsin.</div>';
+  $('roomList').innerHTML = rooms.length ? '' : '<div class="empty">' + L('Açık oda yok. Sağdan bir oda kurabilirsin.') + '</div>';
   for (const p of rooms) {
     const d = document.createElement('div'); d.className = 'item';
     const tr = W.tracks[p.host.tr] || W.tracks[0], open = p.host.st === 'wait';
-    d.innerHTML = `<i class="dot"></i><span class="grow"></span><span class="meta"></span><button class="btn sm pri">Katıl</button>`;
-    d.querySelector('.dot').style.background = p.color; d.querySelector('.grow').textContent = p.name + ' · ' + tr.name;
-    d.querySelector('.meta').textContent = `${p.host.n} kişi · ${p.host.laps} tur${open ? '' : ' · yarışta'}`;
+    d.innerHTML = `<i class="dot"></i><span class="grow"></span><span class="meta"></span><button class="btn sm pri">${L('Katıl')}</button>`;
+    d.querySelector('.dot').style.background = p.color; d.querySelector('.grow').textContent = p.name + ' · ' + L(tr.name);
+    d.querySelector('.meta').textContent = L('{0} kişi · {1} tur', p.host.n, p.host.laps) + (open ? '' : ' · ' + L('yarışta'));
     const b = d.querySelector('button'); b.disabled = !open; b.onclick = () => { if (net.joinRoom(p.id)) { show('sRoom'); } };
     $('roomList').appendChild(d);
   }
-  seg($('oTrack'), W.tracks.map((t, i) => [i, t.name]), S.oTrack, v => { S.oTrack = v; save(); });
+  seg($('oTrack'), W.tracks.map((t, i) => [i, L(t.name)]), S.oTrack, v => { S.oTrack = v; save(); });
   seg($('oLaps'), [[1, '1'], [2, '2'], [3, '3'], [5, '5']], S.oLaps, v => { S.oLaps = v; save(); });
   seg($('oBots'), [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], S.oBots, v => { S.oBots = v; save(); });
-  seg($('oDiff'), Object.entries(DIFF).map(([k, d]) => [k, d.name]), S.oDiff, v => { S.oDiff = v; save(); });
+  seg($('oDiff'), Object.entries(DIFF).map(([k, d]) => [k, L(d.name)]), S.oDiff, v => { S.oDiff = v; save(); });
 };
 $('oCreate').onclick = () => { net.createRoom({ track: S.oTrack, laps: S.oLaps, bots: S.oBots, diff: S.oDiff, same: $('oSame').checked }); show('sRoom'); };
 $('freeTogether').onclick = () => startFree();
 refresh.sRoom = () => {
   const r = net.room; if (!r) { show('sLobby'); return; }
   const tr = W.tracks[r.track] || W.tracks[0];
-  $('roomTitle').textContent = (net.hosting ? 'Odan' : r.host + ' odası') + ' · ' + tr.name;
-  $('roomInfo').innerHTML = `<span>Pist</span><span>${tr.name} (${tr.len.toFixed(0)} m)</span><span>Tur</span><span>${r.laps}</span><span>Bot</span><span>${r.bots} (${(DIFF[r.diff] || DIFF.orta).name})</span><span>Araç</span><span>${r.same ? 'herkes aynı (DENGE, standart)' : 'herkes kendi garajı'}</span>`;
+  $('roomTitle').textContent = (net.hosting ? L('Odan') : L('{0} odası', r.host)) + ' · ' + L(tr.name);
+  $('roomInfo').innerHTML = `<span>${L('Pist')}</span><span>${L(tr.name)} (${tr.len.toFixed(0)} m)</span><span>${L('Tur')}</span><span>${r.laps}</span><span>${L('Bot')}</span><span>${r.bots} (${L((DIFF[r.diff] || DIFF.orta).name)})</span><span>${L('Araç')}</span><span>${r.same ? L('herkes aynı (DENGE, standart)') : L('herkes kendi garajı')}</span>`;
   $('roomMembers').innerHTML = '';
   for (const m of r.members || []) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<i class="dot"></i><span class="grow"></span><span class="meta"></span>`;
-    d.querySelector('.dot').style.background = m.color; d.querySelector('.grow').textContent = m.name; d.querySelector('.meta').textContent = m.id === r.id ? 'ev sahibi' : (m.id === net.me.id ? 'sen' : ''); $('roomMembers').appendChild(d); }
+    d.querySelector('.dot').style.background = m.color; d.querySelector('.grow').textContent = m.name; d.querySelector('.meta').textContent = m.id === r.id ? L('ev sahibi') : (m.id === net.me.id ? L('sen') : ''); $('roomMembers').appendChild(d); }
   $('roomStart').hidden = !net.hosting;
-  $('roomWait').textContent = net.hosting ? `${(r.members || []).length} oyuncu + ${r.bots} bot. En fazla 8 oyuncu.` : (r.joined ? 'Ev sahibinin yarışı başlatması bekleniyor…' : 'Odaya bağlanılıyor…');
+  $('roomWait').textContent = net.hosting ? L('{0} oyuncu + {1} bot. En fazla 8 oyuncu.', (r.members || []).length, r.bots) : (r.joined ? L('Ev sahibinin yarışı başlatması bekleniyor…') : L('Odaya bağlanılıyor…'));
 };
 $('roomLeave').onclick = () => { net.leaveRoom(); show('sLobby'); };
 $('roomStart').onclick = () => {
@@ -246,36 +247,36 @@ function showResults(list) {
   const body = $('resBody'); body.innerHTML = '';
   for (const r of list) {
     const tr = document.createElement('tr'); if (r.id === game.player?.id || r.id === net.me.id) tr.className = 'me';
-    tr.innerHTML = `<td>${r.dnf ? '–' : r.pos}</td><td></td><td>${r.dnf ? 'bitiremedi' : fmt(r.time)}</td><td>${r.best ? fmt(r.best) : '–'}</td>`;
-    tr.children[1].textContent = r.name + (r.bot ? ' (bot)' : ''); body.appendChild(tr);
+    tr.innerHTML = `<td>${r.dnf ? '–' : r.pos}</td><td></td><td>${r.dnf ? L('bitiremedi') : fmt(r.time)}</td><td>${r.best ? fmt(r.best) : '–'}</td>`;
+    tr.children[1].textContent = r.name + (r.bot ? ' (' + L('bot') + ')' : ''); body.appendChild(tr);
   }
   const me = list.find(r => r.id === game.player?.id || r.id === net.me.id);
-  $('resTitle').textContent = me && !me.dnf ? `${me.pos}. oldun!` : 'Sonuçlar';
+  $('resTitle').textContent = me && !me.dnf ? L('{0}. oldun!', me.pos) : L('Sonuçlar');
   const online = game.race && game.race.online;
   awardRace(list, me);
   if (!online) ads.raceFinished();
-  $('resAgain').textContent = online ? 'Odaya dön' : 'Tekrar yarış';
+  $('resAgain').textContent = online ? L('Odaya dön') : L('Tekrar yarış');
   setTimeout(() => { if (state === 'race') { playing(false); show('sResults'); } }, 1800);
 }
 function awardRace(list, me) {
   const box = $('resPts'), R = game.race; box.hidden = true;
   if (!R || !me) return;
-  if (me.dnf) { box.hidden = false; $('resPtsList').innerHTML = '<p class="note">Yarışı bitiremedin, bu yarıştan puan yok.</p>'; $('resPtsTotal').textContent = ''; $('resPtsNote').textContent = ''; return; }
+  if (me.dnf) { box.hidden = false; $('resPtsList').innerHTML = '<p class="note">' + L('Yarışı bitiremedin, bu yarıştan puan yok.') + '</p>'; $('resPtsTotal').textContent = ''; $('resPtsNote').textContent = ''; return; }
   const humans = list.filter(r => !r.bot).length, rec = lastRecord; lastRecord = null;
   const res = score.race({ pos: me.pos, racers: list.length, diff: R.online ? 'orta' : S.rDiff, track: R.tr.id, len: R.tr.len, laps: R.laps, time: me.time,
     online: R.online, humans, record: !!rec, recKey: rec && rec.key });
   box.hidden = false;
   $('resPtsList').innerHTML = '';
   for (const it of res.items) { const d = document.createElement('div'); d.className = 'gain'; d.innerHTML = '<span></span><b></b>';
-    d.querySelector('span').textContent = it.t; if (it.note) { const sm = document.createElement('small'); sm.textContent = it.note; d.querySelector('span').appendChild(sm); }
+    d.querySelector('span').textContent = L(it.t, ...(it.a || [])); if (it.note) { const sm = document.createElement('small'); sm.textContent = it.note; d.querySelector('span').appendChild(sm); }
     d.querySelector('b').textContent = '+' + nf(it.v); $('resPtsList').appendChild(d); }
   const v = score.view;
-  $('resPtsTotal').textContent = '+' + nf(res.total) + ' puan';
-  $('resPtsNote').textContent = (res.capped ? 'Günlük 2.000 puan sınırına ulaştın. ' : '') + `Bugün ${nf(v.day)} · bu hafta ${nf(v.week)} · bu ay ${nf(v.month)}`;
+  $('resPtsTotal').textContent = L('+{0} puan', nf(res.total));
+  $('resPtsNote').textContent = (res.capped ? L('Günlük {0} puan sınırına ulaştın.', nf(2000)) + ' ' : '') + L('Bugün {0} · bu hafta {1} · bu ay {2}', nf(v.day), nf(v.week), nf(v.month));
   pushScore();
   if (games.state.signedIn) setTimeout(async () => {
     const m = await games.mine('day'), p = periods();
-    if (m && Math.floor(m.raw / 1e7) === p.day && m.rank > 0 && !$('sResults').hidden) $('resPtsNote').textContent += ` · günlük sıran: ${m.rank}.`;
+    if (m && Math.floor(m.raw / 1e7) === p.day && m.rank > 0 && !$('sResults').hidden) $('resPtsNote').textContent += ' · ' + L('günlük sıran: {0}.', m.rank);
   }, 2500);
 }
 let pushedAt = 0;
@@ -291,26 +292,26 @@ $('resAgain').onclick = () => {
 $('resMenu').onclick = () => { if (game.race && game.race.online) toMenu(); else ads.afterRace(toMenu); };
 
 // ------------------------------------------------------------------ sıralama (Google Play Oyunlar)
-const TABS = [['day', 'Günlük'], ['week', 'Haftalık'], ['month', 'Aylık'], ['total', 'Tüm zamanlar']];
+const TABS = () => [['day', L('Günlük')], ['week', L('Haftalık')], ['month', L('Aylık')], ['total', L('Tüm zamanlar')]];
 let rkTab = 'day', rkSeq = 0;
 refresh.sRank = () => {
-  seg($('rkTab'), TABS, rkTab, v => { rkTab = v; rankLeft(); loadBoard(); });
+  seg($('rkTab'), TABS(), rkTab, v => { rkTab = v; rankLeft(); loadBoard(); });
   rankMine(); rankLeft(); loadBoard();
 };
 function rankLeft() {
-  if (rkTab === 'total') { $('rkLeft').textContent = 'Hiç sıfırlanmaz'; return; }
-  const p = periods(); $('rkLeft').textContent = 'Yenilenmesine ' + left(p.ends[rkTab] - Date.now());
+  if (rkTab === 'total') { $('rkLeft').textContent = L('Hiç sıfırlanmaz'); return; }
+  const p = periods(); $('rkLeft').textContent = L('Yenilenmesine {0}', left(p.ends[rkTab] - Date.now()));
 }
 function rankMine() {
   const v = score.view;
-  $('rkMine').innerHTML = `<span>Bugün</span><b>${nf(v.day)}</b><span>Bu hafta</span><b>${nf(v.week)}</b><span>Bu ay</span><b>${nf(v.month)}</b><span>Toplam</span><b>${nf(v.total)}</b>`;
+  $('rkMine').innerHTML = `<span>${L('Bugün')}</span><b>${nf(v.day)}</b><span>${L('Bu hafta')}</span><b>${nf(v.week)}</b><span>${L('Bu ay')}</span><b>${nf(v.month)}</b><span>${L('Toplam')}</span><b>${nf(v.total)}</b>`;
   const g = games.state, box = $('rkSign'); box.innerHTML = '';
   $('rkNative').hidden = !g.signedIn;
-  if (!games.native) { box.innerHTML = '<p class="note">Sıralama, oyunun Google Play\'den indirilen Android sürümünde çalışır. Puanların bu cihazda birikiyor.</p>'; return; }
-  if (!g.available) { box.innerHTML = '<p class="note">Sıralama bu sürümde henüz açık değil. Puanların bu cihazda birikiyor, açılınca tabloya aktarılacak.</p>'; return; }
-  if (g.signedIn) { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Play Oyunlar: ' + (g.name || 'giriş yapıldı') + '. Puanların tablolara otomatik gönderiliyor.'; box.appendChild(n); return; }
-  box.innerHTML = '<p class="note">Tablolarda görünmek için Play Oyunlar ile giriş yap. Puanların kaybolmaz: girişten sonra aktarılır.</p>';
-  const b = document.createElement('button'); b.className = 'btn sm pri'; b.textContent = 'Play Oyunlar ile giriş yap'; b.onclick = () => games.signIn(); box.appendChild(b);
+  if (!games.native) { box.innerHTML = '<p class="note">' + L('Sıralama, oyunun Google Play\'den indirilen Android sürümünde çalışır. Puanların bu cihazda birikiyor.') + '</p>'; return; }
+  if (!g.available) { box.innerHTML = '<p class="note">' + L('Sıralama bu sürümde henüz açık değil. Puanların bu cihazda birikiyor, açılınca tabloya aktarılacak.') + '</p>'; return; }
+  if (g.signedIn) { const n = document.createElement('p'); n.className = 'note'; n.textContent = L('Play Oyunlar: {0}. Puanların tablolara otomatik gönderiliyor.', g.name || L('giriş yapıldı')); box.appendChild(n); return; }
+  box.innerHTML = '<p class="note">' + L('Tablolarda görünmek için Play Oyunlar ile giriş yap. Puanların kaybolmaz: girişten sonra aktarılır.') + '</p>';
+  const b = document.createElement('button'); b.className = 'btn sm pri'; b.textContent = L('Play Oyunlar ile giriş yap'); b.onclick = () => games.signIn(); box.appendChild(b);
 }
 function rkRow(r) {
   const d = document.createElement('div'); d.className = 'rk' + (r.rank <= 3 ? ' g' + r.rank : '') + (r.me ? ' me' : '');
@@ -319,7 +320,7 @@ function rkRow(r) {
   const av = d.querySelector('.av'), img = r.icon && games.avatar(r.icon);
   if (img) av.style.backgroundImage = `url(${img})`; else av.textContent = (r.name || '?').trim().charAt(0).toLocaleUpperCase('tr-TR');
   if (r.icon) av.dataset.icon = r.icon;
-  d.querySelector('.nm').textContent = r.name || 'Oyuncu';
+  d.querySelector('.nm').textContent = r.name || L('Oyuncu');
   d.querySelector('.pt').textContent = nf(r.pts);
   return d;
 }
@@ -327,7 +328,7 @@ games.onAvatar((uri, data) => { document.querySelectorAll('.rk .av').forEach(a =
 async function loadBoard(force) {
   const list = $('rkList'), meBox = $('rkMe'), seq = ++rkSeq, tab = rkTab, g = games.state;
   meBox.innerHTML = '';
-  const msg = (t) => { list.innerHTML = ''; const e = document.createElement('div'); e.className = 'empty'; e.textContent = t; list.appendChild(e); };
+  const msg = (t) => { list.innerHTML = ''; const e = document.createElement('div'); e.className = 'empty'; e.textContent = L(t); list.appendChild(e); };
   if (!games.native) return msg('Sıralama tabloları yalnızca Android uygulamasında görünür.');
   if (!g.available) return msg('Sıralama yakında açılacak.');
   if (!g.signedIn) return msg('Tabloyu görmek için Play Oyunlar ile giriş yap.');
@@ -341,9 +342,9 @@ async function loadBoard(force) {
   if (rows.some(r => r.me)) return;
   const m = await games.mine(tab); if (seq !== rkSeq) return;
   const p = periods(), pts = m ? (tab === 'total' ? m.raw : (Math.floor(m.raw / 1e7) === p[tab] ? m.raw % 1e7 : null)) : null;
-  const row = pts ? rkRow({ rank: m.rank, name: 'Sen' + (g.name ? ' (' + g.name + ')' : ''), pts, me: true }) : null;
+  const row = pts ? rkRow({ rank: m.rank, name: L('Sen') + (g.name ? ' (' + g.name + ')' : ''), pts, me: true }) : null;
   if (row) { row.classList.add('rkme'); meBox.appendChild(row); }
-  else { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Bu dönemde henüz puanın yok. Bir yarış bitir ya da takla at!'; meBox.appendChild(e); }
+  else { const e = document.createElement('div'); e.className = 'empty'; e.textContent = L('Bu dönemde henüz puanın yok. Bir yarış bitir ya da takla at!'); meBox.appendChild(e); }
 }
 $('rkNative').onclick = () => games.showAll();
 // giriş durumu değişince: tablodaki puan buradakinden büyükse (başka cihaz / yeniden kurulum) onu al, sonra gönder
@@ -366,7 +367,7 @@ function pause(on) {
   if (state === 'menu') return;
   const online = game.race && game.race.online;
   paused = on && !online;                // çok oyunculuda zaman durmaz
-  if (on) { playing(false); show('sPause'); $('pauseNote').textContent = online ? 'Çok oyunculu yarışta oyun arkada sürüyor.' : ''; $('pRestart').hidden = !!online; audio.pause(true); }
+  if (on) { playing(false); show('sPause'); $('pauseNote').textContent = online ? L('Çok oyunculu yarışta oyun arkada sürüyor.') : ''; $('pRestart').hidden = !!online; audio.pause(true); }
   else { show(null); playing(true); audio.pause(false); }
 }
 $('bPause').onclick = () => pause(true);
@@ -488,7 +489,7 @@ function loop(t) {
     if (state === 'menu') updateStatus();
   }
   if (state !== 'menu' && t - hudT > 100) { hudT = t; updateHud(); }
-  if (!$('sSettings').hidden && S.controls === 'egim') $('sTiltLive').textContent = input.tilt.ok ? `şu an ${Math.round(input.tiltSteer() * 100)}%` : 'eğim algılayıcısı yok';
+  if (!$('sSettings').hidden && S.controls === 'egim') $('sTiltLive').textContent = input.tilt.ok ? L('şu an {0}%', Math.round(input.tiltSteer() * 100)) : L('eğim algılayıcısı yok');
 }
 function gameFeedback(dt) {
   const P = game.player; if (!P) return;
@@ -496,14 +497,14 @@ function gameFeedback(dt) {
   audio.motorsFrom(tm.side);
   if (prevV) { const dv = Math.hypot(S2.v[0] - prevV[0], S2.v[1] - prevV[1], S2.v[2] - prevV[2]) / Math.max(dt, 1 / 120); if (dv > 25) { audio.bump(dv / 80); if (dv > 45) vib(Math.min(60, dv / 2)); } }
   prevV = S2.v.slice();
-  if (S2.flips > prevFlips) { const g = score.flip(); hud.toast(g ? 'TAKLA! +' + g : 'TAKLA!'); vib(30); }
+  if (S2.flips > prevFlips) { const g = score.flip(); hud.toast(g ? L('TAKLA!') + ' +' + g : 'TAKLA!'); vib(30); }
   prevFlips = S2.flips;
   $('bFlip').classList.toggle('cool', P.flipT > 0);
   // geri sayım
   if (game.race) {
     const rt = game.raceTime();
     if (rt < 0) { const n = Math.ceil(-rt); $('countWrap').hidden = false; $('count').textContent = n; if (n !== lastCount) { lastCount = n; audio.beep(520, 0.15); } }
-    else if (rt < 0.8) { $('countWrap').hidden = false; $('count').textContent = 'BAŞLA!'; if (lastCount !== 0) { lastCount = 0; audio.beep(880, 0.35); vib(60); } }
+    else if (rt < 0.8) { $('countWrap').hidden = false; $('count').textContent = L('BAŞLA!'); if (lastCount !== 0) { lastCount = 0; audio.beep(880, 0.35); vib(60); } }
     else $('countWrap').hidden = true;
   }
 }
@@ -528,6 +529,8 @@ function updateHud() {
     const need = new Set([R.Q.player, R.Q.others]);
     await loadCarModels([...need]);
   } catch (e) { console.warn('model yüklenemedi, basit araç kullanılacak', e); }
+  if (!S.lang) { S.lang = detect(); save(); }
+  S.lang = await setLang(S.lang);
   $('loading').hidden = true; show('sMenu'); requestAnimationFrame(loop);
 })();
 window.__game = { game, net, W, S, input, score, showResults, show };       // test için
