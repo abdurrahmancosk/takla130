@@ -53,7 +53,7 @@ GitHub'da depo → **Settings → Secrets and variables → Actions**.
 | `UPLOAD_STORE_PASSWORD` | dosyadaki şifre |
 
 Sonra **Actions → APK ve Play AAB derle → Run workflow**. Bittiğinde **Releases** sayfasında
-`TAKLA-130-play-v1.0.N.aab` dosyası çıkar. Play'e yüklenecek dosya budur.
+`TAKLA-130-play-v1.1.N.aab` dosyası çıkar. Play'e yüklenecek dosya budur.
 
 > Kimlikler girilmezse oyun Google'ın **test reklamlarını** gösterir (para kazandırmaz).
 > Kendi reklamlarına asla tıklama; AdMob hesabı kapatılabilir. Kendi telefonunu AdMob'da
@@ -66,8 +66,8 @@ Sonra **Actions → APK ve Play AAB derle → Run workflow**. Bittiğinde **Rele
 ### Mağaza girişi (Ana mağaza girişi)
 - **Kısa açıklama** ve **Tam açıklama**: aşağıdaki metinler.
 - **Simge**: `ikon_512.png`, **Öne çıkan görsel**: `one_cikan_gorsel_1024x500.png`.
-- **Telefon ekran görüntüleri**: `tel_1` … `tel_5`.
-- **7 inç ve 10 inç tablet**: `tablet_1` … `tablet_5` (ikisine de aynıları).
+- **Telefon ekran görüntüleri**: `tel_1` … `tel_6` (İngilizce giriş için `en_tel_…`).
+- **7 inç ve 10 inç tablet**: `tablet_1` … `tablet_6` (ikisine de aynıları).
 - Kategori: **Oyun → Yarış**. Etiketler: Yarış, Araba, Arcade.
 - İletişim e-postası: kendi e-posta adresin (Play'de herkese açık görünür).
 
@@ -95,15 +95,7 @@ Sonra **Actions → APK ve Play AAB derle → Run workflow**. Bittiğinde **Rele
 - Beklenen sonuç: PEGI 3 / Herkes.
 
 ### Veri güvenliği formu
-- Uygulama gerekli kullanıcı veri türlerini topluyor veya paylaşıyor mu? **Evet** (reklam SDK'sı nedeniyle).
-- Aktarımda şifreleniyor mu? **Evet** (AdMob HTTPS kullanır).
-- Kullanıcı veri silme talebinde bulunabilir mi? **Hayır** — geliştirici veri saklamaz; açıklama: "Oyun verileri yalnızca cihazda tutulur, uygulama silinince silinir."
-- Toplanan veriler (hepsi **Google AdMob** tarafından, **Paylaşılan: Evet – reklam ağı**, **İsteğe bağlı değil**, amaç **Reklam veya pazarlama, Analiz, Dolandırıcılığın önlenmesi**):
-  - **Cihaz veya diğer kimlikler** (reklam kimliği)
-  - **Uygulama etkinliği → Uygulama etkileşimleri** (reklam etkileşimleri)
-  - **Uygulama bilgileri ve performansı → Kilitlenme günlükleri, Tanılama**
-  - **Konum → Yaklaşık konum** (IP adresinden)
-- Oyuncu adı: **toplanmıyor** sayılır (yalnızca cihazda kalır ve yalnızca yerel ağdaki diğer oyunculara gider, geliştiriciye veya internete gitmez).
+Güncel yanıtlar: `VERI_GUVENLIGI.md` (AdMob + Play Oyunlar).
 
 ## 5. AAB'yi yükle (Play Uygulama İmzalama)
 
@@ -127,50 +119,4 @@ istediğin kanala yükle; sürüm kodu kendiliğinden artar.
 ---
 
 ## Mağaza metinleri
-
-### Uygulama adı (30 karakter)
-TAKLA-130: Akrobatik RC Araba
-
-### Kısa açıklama (80 karakter)
-Mini şehirde rampalardan atla, takla at; botlara ve arkadaşlarına karşı yarış!
-
-### Tam açıklama
-TAKLA-130, gerçek bir 3D baskı akrobatik RC arabanın birebir fiziğiyle sürdüğün bir şehir yarışı oyunu.
-
-🏙️ MİNİ ŞEHİR
-Caddeler, kavşaklar, rampalar, masalar, dubalar ve direkler. Serbest sürüşte şehri gez, rampalardan uç, havada takla at.
-
-🏁 6 YARIŞ PİSTİ
-Merkez Turu, Rampa Turu, Büyük Tur, Yılan, Sekiz ve Atlama Kupası. Kolay, orta ve zor botlara karşı yarış, tur rekorlarını kır.
-
-📶 AYNI WI-FI'DA ÇOK OYUNCULU
-İnternet ya da hesap gerekmez. Aynı ağdaki arkadaşların otomatik görünür; oda kur, adını ve rengini seç, birlikte yarışın.
-
-🤸 GERÇEK FİZİK
-Araç tersine dönse de sürülür. Geri vitese dokun, takla at! Duvara çarpınca takla atar, dubaya çarpınca zıplar.
-
-🎮 KONTROL SEÇENEKLERİ
-İki parmak, tek parmak ya da telefonu yana yatırarak sür. Sürüş yardımı ve hassasiyet ayarları.
-
-⚙️ GARAJ
-Gerçek araçtaki gibi dişli setini (Takla, Denge, Hız) ve motor tipini seç.
-
-Telefon ve tabletlerde akıcı çalışır; grafik kalitesi cihazına göre kendiliğinden ayarlanır.
-
-Oyun ücretsizdir ve reklam içerir. Sürüş sırasında reklam çıkmaz.
-
-### Sürüm notu (ilk sürüm)
-İlk sürüm: 6 pist, botlar, aynı Wi-Fi'da çok oyunculu yarış, eğerek sürüş.
-
----
-
-## English listing (optional second language)
-
-**Short description:** Jump ramps, do flips and race bots and friends in a tiny city!
-
-**Full description:**
-TAKLA-130 is a city racing game driven by the exact physics of a real 3D-printed stunt RC car.
-Explore the mini city, launch off ramps and flip in the air. Race on 6 tracks against easy, medium
-or hard bots, or play with friends on the same Wi-Fi network: no internet or account needed.
-The car keeps driving when it is upside down: tap reverse to flip! Choose dual-stick, single-stick
-or tilt steering. The game is free and contains ads; no ads are shown while driving.
+12 dilde ad, kısa ve tam açıklama: `MAGAZA_METINLERI.md`. Sürüm notları: `SURUM_NOTLARI.md`.
