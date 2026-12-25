@@ -85,7 +85,7 @@ export function createCar(cp, opts = {}) {
     motor: opts.motor ?? MOTORS.medium,
     bat: { Voc: opts.Voc ?? 3.85, Rint: 0.07 },
     drv: { Rdrv: 0.40, Imax: opts.Imax ?? 3.2, brake: false },
-    mu: opts.mu ?? 0.9, muBody: 0.35, Crr: 0.035,
+    mu: opts.mu ?? 0.9, muBody: 0.35, Crr: 0.035, grip: opts.grip ?? 1, steer: 0,   // grip: lastiğin tutunma çarpanı, steer: ön tekerlerin açısı (rad, + sağa)
     kT: opts.kT ?? 6000, zT: opts.zT ?? 0.65, kB: 9000, zB: opts.zB ?? 0.8, vEps: 0.04,
     h: opts.h ?? 1 / 4000,
   };
@@ -93,36 +93,41 @@ export function createCar(cp, opts = {}) {
   const Ib = [].concat(...cp.inertia);
   const cOff = cp.com;                    // CoM relative to car reference point (body frame)
   const R = cp.R, hw = cp.tireHalfW;
-  const wheelsB = [
-    { side: 0, o: [cp.axleX, 0, -cp.tireCenterZ] }, { side: 0, o: [-cp.axleX, 0, -cp.tireCenterZ] },
-    { side: 1, o: [cp.axleX, 0, cp.tireCenterZ] }, { side: 1, o: [-cp.axleX, 0, cp.tireCenterZ] },
-  ].map(w => ({ ...w, oc: V.sub(w.o, cOff), N: 0, contact: false, slip: 0 }));
+  // tekerler: [x, yan (-1 sol, 1 sağ), direksiyonlu mu]; verilmezse dört köşede birer tane
+  const wheelsB = (cp.wheels || [[cp.axleX, -1], [-cp.axleX, -1], [cp.axleX, 1], [-cp.axleX, 1]])
+    .map(([x, s, steer]) => ({ side: s < 0 ? 0 : 1, steer: !!steer, o: [x, 0, s * cp.tireCenterZ] }))
+    .map(w => ({ ...w, oc: V.sub(w.o, cOff), N: 0, def: 0, contact: false, slip: 0 }));
+  const NW = wheelsB.length, fCap = 0.08 / NW;
   const bx = cp.box, gb = cp.gearBox;
   const pts = [];
+  if (cp.pts) pts.push(...cp.pts);
+  else {
   for (const sx of [-1, 1]) for (const sy of [bx.yb, bx.yt]) for (const sz of [-1, 1]) pts.push([sx * bx.x, sy, sz * bx.z]);
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push([sx * gb.x, sy * gb.y, sz * gb.z1]);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { pts.push([sx * 0.02, bx.yt, sz * 0.025]); pts.push([sx * 0.02, bx.yb, sz * 0.025]); }
+  }
   const bodyPts = pts.map(p => V.sub(p, cOff));
 
   const S = {
     p: [0, R + cOff[1] + 0.0005, 0], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0],
     Om: [0, 0], th: [0, 0], t: 0,
     side: [mk(), mk()], Vbat: P.bat.Voc, Ibat: 0, flips: 0, upSign: 1, upY: 1,
-    airborne: false, maxPitch: 0,
+    airborne: false, maxPitch: 0, hit: false, mute: false,       // hit: gövde bir yere değiyor, mute: takla sayma
   };
   function mk() { return { u: 0, I: 0, Tm: 0, tau: 0, rpm: 0, Ofwd: 0 }; }
   let world = [halfSpace([0, 1, 0], 0, P.mu)];
-  const J = () => 2 * cp.wheelIspin + P.G * P.motor.Ir;
-  const E = () => 2 * cp.wheelIspin + P.G * P.G * P.motor.Ir;
+  const J = () => NW / 2 * cp.wheelIspin + P.G * P.motor.Ir;
+  const E = () => NW / 2 * cp.wheelIspin + P.G * P.G * P.motor.Ir;
 
   function setWorld(polys) { world = polys; }
   function setMu(mu) { P.mu = mu; for (const w of world) if (w.kind === 'ground') w.mu = mu; }
 
   function tireContact(c, a, poly) {
     // SAT over polyhedron face normals; returns deepest/min-translation contact
-    let best = null;
+    let best = null, n1 = null, n2 = null, s1 = 0, s2 = 0;          // n1, n2: teker merkezinin en çok dışında kaldığı iki yüz
     for (const pl of poly.planes) {
       const n = pl.n;
+      if (cp.oneSided) { const s = V.dot(n, c) - pl.d; if (s > s1) { s2 = s1; n2 = n1; s1 = s; n1 = n; } else if (s > s2) { s2 = s; n2 = n; } }
       const na = V.dot(n, a);
       const perp = V.sub(n, V.mul(a, na));
       const pl2 = V.len(perp);
@@ -132,6 +137,17 @@ export function createCar(cp, opts = {}) {
       const depth = pl.d - V.dot(n, xs);
       if (depth <= 0) return null; // separating plane
       if (!best || depth < best.depth) best = { depth, n, x: xs };
+    }
+    // Merkez iki yüzün de dışındaysa teker kenara değer (kaldırım köşesi): yön kenardan mile doğrudur, teker basamağı tırmanır.
+    // TAKLA-130 ölçülmüş eski davranışıyla kalır.
+    if (n2) {
+      const g = V.dot(n1, n2), k = 1 - g * g, al = (s1 - g * s2) / k, be = (s2 - g * s1) / k;
+      if (al > 0 && be > 0) {
+        const m = V.add(V.mul(n1, al), V.mul(n2, be)), l = V.len(m), n = V.mul(m, 1 / l), na = V.dot(n, a), perp = V.sub(n, V.mul(a, na)), pl2 = V.len(perp);
+        const depth = R * pl2 + hw * Math.abs(na) - l;
+        if (depth <= 0) return null;
+        if (depth < best.depth) best = { depth, n, x: V.sub(V.sub(c, pl2 > 1e-9 ? V.mul(perp, R / pl2) : [0, 0, 0]), V.mul(a, hw * Math.sign(na || 1))) };
+      }
     }
     return best;
   }
@@ -152,33 +168,35 @@ export function createCar(cp, opts = {}) {
   function substep(h, uL, uR) {
     const Rm = quatToMat(S.q);
     const a = [Rm[2], Rm[5], Rm[8]];             // body +Z (axle axis) in world
+    let as = a;                                  // direksiyonlu tekerlerin mili
+    if (P.steer) { const cs = Math.cos(P.steer), sn = Math.sin(P.steer); as = [a[0] * cs - Rm[0] * sn, a[1] * cs - Rm[3] * sn, a[2] * cs - Rm[6] * sn]; }
     let F = [0, -9.81 * M, 0], T = [0, 0, 0];
     const Q = [0, 0], Nside = [0, 0];
     const p = S.p, v = S.v, w = S.w;
     // ---- tyres
-    for (let i = 0; i < 4; i++) {
-      const wb = wheelsB[i];
+    for (let i = 0; i < NW; i++) {
+      const wb = wheelsB[i], aw = wb.steer ? as : a;
       const c = V.add(p, mv(Rm, wb.oc));
-      wb.N = 0; wb.contact = false;
+      wb.N = 0; wb.def = 0; wb.contact = false;
       for (const poly of world) {
         if (!near(poly, c, R + hw)) continue;
-        const ct = tireContact(c, a, poly);
+        const ct = tireContact(c, aw, poly);
         if (!ct) continue;
         const r = V.sub(ct.x, p), rw = V.sub(ct.x, c);
-        const vc = V.add(V.add(v, V.cross(w, r)), V.cross(V.mul(a, S.Om[wb.side]), rw));
+        const vc = V.add(V.add(v, V.cross(w, r)), V.cross(V.mul(aw, S.Om[wb.side]), rw));
         const vn = V.dot(vc, ct.n);
-        const meff = M / 4;
+        const meff = M / NW;
         let Fn = P.kT * ct.depth - 2 * P.zT * Math.sqrt(P.kT * meff) * vn;
         if (Fn <= 0) continue;
         const vt = V.sub(vc, V.mul(ct.n, vn));
         const vtl = V.len(vt);
-        const mu = poly.mu;
+        const mu = poly.mu * P.grip;
         let ft = mu * Fn * vtl / Math.sqrt(vtl * vtl + P.vEps * P.vEps);
-        const ftCap = 0.02 * vtl / h; if (ft > ftCap) ft = ftCap;
+        const ftCap = fCap * vtl / h; if (ft > ftCap) ft = ftCap;
         const Fc = V.add(V.mul(ct.n, Fn), vtl > 1e-9 ? V.mul(vt, -ft / vtl) : [0, 0, 0]);
         F = V.add(F, Fc); T = V.add(T, V.cross(r, Fc));
-        Q[wb.side] += V.dot(V.cross(rw, Fc), a);
-        wb.N += Fn; wb.contact = true; wb.slip = vtl; Nside[wb.side] += Fn;
+        Q[wb.side] += V.dot(V.cross(rw, Fc), aw);
+        wb.N += Fn; wb.def = Math.max(wb.def, ct.depth * (ct.n[0] * Rm[1] + ct.n[1] * Rm[4] + ct.n[2] * Rm[7])); wb.contact = true; wb.slip = vtl; Nside[wb.side] += Fn;
       }
     }
     // ---- body points
@@ -195,6 +213,7 @@ export function createCar(cp, opts = {}) {
         if (Fn <= 0) continue;
         const vt = V.sub(vc, V.mul(ct.n, vn)); const vtl = V.len(vt);
         let ft = P.muBody * Fn * vtl / Math.sqrt(vtl * vtl + P.vEps * P.vEps);
+        S.hit = true;
         const ftCap = 0.03 * vtl / h; if (ft > ftCap) ft = ftCap;
         const Fc = V.add(V.mul(ct.n, Fn), vtl > 1e-9 ? V.mul(vt, -ft / vtl) : [0, 0, 0]);
         F = V.add(F, Fc); T = V.add(T, V.cross(r, Fc));
@@ -249,13 +268,14 @@ export function createCar(cp, opts = {}) {
 
   function step(dt, uL, uR) {
     const n = Math.max(1, Math.round(dt / P.h));
-    const h = dt / n;
+    const h = dt / n; S.hit = false;
     for (let i = 0; i < n; i++) substep(h, uL, uR);
     const Rm = quatToMat(S.q);
     const up = [Rm[1], Rm[4], Rm[7]];
     S.upY = up[1];
     const sg = up[1] > 0.5 ? 1 : (up[1] < -0.5 ? -1 : 0);
-    if (sg !== 0 && sg !== S.upSign) { S.flips++; S.upSign = sg; }
+    // çift taraflı araçta her yarım tur, tek taraflıda tekerleri üstüne dönen her tam tur bir takladır
+    if (sg !== 0 && sg !== S.upSign) { if (S.mute) { if (sg > 0) S.mute = false; } else if (!cp.oneSided || sg > 0) S.flips++; S.upSign = sg; }
     S.airborne = !wheelsB.some(w => w.contact);
   }
 
@@ -276,7 +296,7 @@ export function createCar(cp, opts = {}) {
     const q = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
     S.q = q; const Rm = quatToMat(q);
     S.p = V.add([pos[0], R + 0.0008 + pos[1], pos[2]], mv(Rm, cOff));
-    S.v = [0, 0, 0]; S.w = [0, 0, 0]; S.Om = [0, 0]; S.flips = 0; S.upSign = 1; S.Ibat = 0; S.t = 0;
+    S.v = [0, 0, 0]; S.w = [0, 0, 0]; S.Om = [0, 0]; S.flips = 0; S.upSign = 1; S.Ibat = 0; S.t = 0; S.mute = false; S.hit = false; P.steer = 0;
   }
   function setGear(G) { P.G = G; }
   function setMotor(m) { P.motor = m; }

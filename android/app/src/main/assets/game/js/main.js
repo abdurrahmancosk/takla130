@@ -9,19 +9,19 @@ import { Audio } from './audio.js';
 import { ads } from './ads.js';
 import { Score, periods, left } from './score.js';
 import { games } from './games.js';
+import { CARS, carOf } from './cars.js';
 import { level, UNLOCKS, MEDALS, medal, bestMedal, target } from './progress.js';
 import { store } from './store.js';
+import { createGarage } from './garage.js';
 import { L, LANGS, setLang, detect, nf, dec } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const native = window.TaklaLan || null;
 const COLORS = ['#b9cf1f', '#2b47c4', '#e2621b', '#d6336c', '#18a0a6', '#7b3fd1', '#f0c419', '#eceff1'];
-const GARAGE = { DENGE_strong: { top: 13, t5: 0.22 }, DENGE_medium: { top: 10.5, t5: 0.28 }, DENGE_weak: { top: 5.5, t5: 0.85 }, TAKLA_strong: { top: 11.4, t5: 0.21 },
-  TAKLA_medium: { top: 9.3, t5: 0.27 }, TAKLA_weak: { top: 4.8, t5: null }, HIZ_strong: { top: 14.5, t5: 0.23 }, HIZ_medium: { top: 11.8, t5: 0.28 }, HIZ_weak: { top: 6.1, t5: 0.72 } };
 
 // ------------------------------------------------------------------ ayarlar (cihazda saklanır)
 const DEF = { name: '', color: COLORS[0], quality: 'oto', fps: 60, cam: 'takip', controls: 'iki', assist: 'normal', tiltMax: 24, tiltInvert: false, autoReset: true, steerGain: 0.85, expo: 1.35,
-  sound: true, volume: 0.7, vib: true, gear: 'DENGE', motor: 'medium', rTrack: 0, rLaps: 3, rBots: 3, rDiff: 'orta', oTrack: 0, oLaps: 3, oBots: 2, oDiff: 'orta', best: {} };
+  sound: true, volume: 0.7, vib: true, car: 'takla', gear: 'DENGE', motor: 'medium', rTrack: 0, rLaps: 3, rBots: 3, rDiff: 'orta', oTrack: 0, oLaps: 3, oBots: 2, oDiff: 'orta', best: {} };
 const S = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('takla130') || '{}'); } catch (e) { } return { ...DEF, ...s }; })();
 if (!S.name) S.name = 'Pilot' + Math.floor(10 + Math.random() * 89);
 const save = () => { try { localStorage.setItem('takla130', JSON.stringify(S)); } catch (e) { } };
@@ -35,7 +35,12 @@ const qk = location.search.includes('hafif=1') ? 'dusuk' : S.quality === 'oto' ?
 const R = createRenderer($('gl'), qk);
 const W = buildWorld();
 buildCity(R.scene, W, R.Q);
-const net = new Net({ name: S.name, color: S.color });
+// seçili araç; kilidi henüz açılmadıysa (ör. veriler silindi) TAKLA-130. trial: garajdaki deneme sürüşü
+let trial = null;
+const locked = (id) => level(score.view.total).n < carOf(id).lvl;
+const myCar = () => trial || (locked(S.car) ? 'takla' : carOf(S.car).id);
+const profile = () => ({ name: S.name, color: S.color, car: myCar() });
+const net = new Net(profile());
 const audio = new Audio(S);
 const input = new Input($('ctl'), S);
 input.bindButton('bFlip', 'flip'); input.bindButton('bReset', 'reset'); input.bindButton('bCam', 'cam');
@@ -50,6 +55,7 @@ const hud = {
   results(list) { showResults(list); },
 };
 const game = new Game({ R, W, net, settings: S, hud, audio, buildDecor: (tr) => buildTrackDecor(R.scene, tr),
+  myCar, onHop: () => { audio.spring(); vib(18); },
   onKnock: (c, v, d) => { knock(W, c, v); if (d === game.player) { audio.bump(0.35); vib(15); } },
   onImpact: (d, a, kind) => { if (d === game.player) { audio.bump(Math.min(1, a / 2)); if (a > 1) vib(Math.min(70, 20 + a * 15)); if (kind === 'building' || kind === 'wall') { if (a > 1.1) hud.toast('ÇARPTI!', 700); } } },
 });
@@ -69,7 +75,7 @@ function saveBest(t, best) {           // önceki rekor kırıldıysa { key } d�
 const screens = ['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings', 'sRank', 'sPause', 'sResults'];
 let state = 'menu', returnTo = 'sMenu';
 const AD_SCREENS = new Set(['sMenu', 'sRace', 'sLobby', 'sRoom', 'sGarage', 'sSettings', 'sRank']);   // banner yalnızca menülerde
-function show(id) { for (const s of screens) $(s).hidden = s !== id; if (id) refresh[id]?.(); ads.banner(AD_SCREENS.has(id)); }
+function show(id, arg) { const was = !$('sGarage').hidden; for (const s of screens) $(s).hidden = s !== id; if (was && id !== 'sGarage') garage.close(); if (id) refresh[id]?.(arg); ads.banner(AD_SCREENS.has(id)); }
 function playing(on) {
   for (const id of ['hud', 'ctl', 'actions', 'stickL', 'stickR']) $(id).hidden = !on;
   $('hintL').hidden = $('hintR').hidden = !on || S.controls === 'tek';
@@ -88,23 +94,22 @@ const seg = (el, items, cur, onPick) => {
 
 // ana menü
 $('pName').value = S.name;
-$('pName').addEventListener('input', () => { S.name = $('pName').value.trim().slice(0, 14) || 'Pilot'; net.setProfile(S); save(); });
-const pc = $('pColors');
-function paintColors() {
+$('pName').addEventListener('input', () => { S.name = $('pName').value.trim().slice(0, 14) || 'Pilot'; net.setProfile(profile()); save(); });
+function paintColors(pc = $('pColors')) {
   const lv = level(score.view.total).n; pc.innerHTML = '';
   for (const [c, need] of [...COLORS.map(c => [c, 1]), ...UNLOCKS]) { const b = document.createElement('button'), lock = lv < need && c !== S.color; b.className = 'sw' + (c === S.color ? ' on' : '') + (lock ? ' lock' : ''); b.style.background = c; b.setAttribute('aria-label', L('Renk') + ' ' + c);
   if (lock) b.textContent = need;
-  b.onclick = () => { if (lock) { hud.toast(L('Bu renk {0}. seviyede açılır', need), 1500); return; } S.color = c; save(); net.setProfile(S); [...pc.children].forEach(x => x.classList.toggle('on', x === b)); }; pc.appendChild(b); }
+  b.onclick = () => { if (lock) { hud.toast(L('Bu renk {0}. seviyede açılır', need), 1500); return; } S.color = c; save(); net.setProfile(profile()); garage.color(c); [...pc.children].forEach(x => x.classList.toggle('on', x === b)); }; pc.appendChild(b); }
 }
-$('goFree').onclick = () => startFree();
+$('goFree').onclick = () => { trial = null; startFree(); };
 $('goRace').onclick = () => { returnTo = 'sMenu'; show('sRace'); };
 $('goLobby').onclick = () => { returnTo = 'sMenu'; net.mode = 'menu'; show('sLobby'); };
-$('goGarage').onclick = () => { returnTo = 'sMenu'; show('sGarage'); };
+$('goGarage').onclick = () => openGarage('sMenu');
 $('goSettings').onclick = () => { returnTo = 'sMenu'; show('sSettings'); };
 $('goRank').onclick = () => { returnTo = 'sMenu'; show('sRank'); };
 
 const refresh = {};
-refresh.sMenu = () => { updateStatus(); menuPoints(); paintColors(); };
+refresh.sMenu = () => { updateStatus(); menuPoints(); paintColors(); $('goNew').hidden = !!S.garSeen; };
 const missionText = (m) => L(m.t, ...(m.id === 'track' ? [L(W.tracks.find(t => t.id === m.track).name)] : m.a || []));
 function menuProgress() {
   const lv = level(score.view.total);
@@ -133,12 +138,13 @@ function trackThumb(cv, tr) {
   tr.path.forEach((p, i) => { const X = w / 2 + (p[0] - (x0 + x1) / 2) * sc, Y = h / 2 + (p[1] - (z0 + z1) / 2) * sc; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.stroke();
 }
 refresh.sRace = () => {
+  carButton($('rCar'), 'sRace');
   const tc = $('trackCards'); tc.innerHTML = '';
   W.tracks.forEach((tr, i) => {
     const b = document.createElement('button'); b.className = 'track' + (i === S.rTrack ? ' on' : '');
     const best = S.best[tr.id + '_' + S.rLaps], md = bestMedal(tr.id, S.best), nx = medal(tr.id, S.rLaps, best && best.total);
     const goal = nx === 0 ? '' : (() => { const k = nx < 0 ? 2 : nx - 1; return `${L(MEDALS[k])}: ${fmt(target(tr.id, S.rLaps, k))}`; })();
-    b.innerHTML = `<b>${md >= 0 ? `<i class="md m${md}"></i>` : ''}${L(tr.name)}</b><canvas></canvas><span class="note">${L(tr.desc)} · ${tr.len.toFixed(0)} m${best && best.total ? ' · ' + L('rekor') + ' ' + fmt(best.total) : ''}${goal ? `<br><em>${goal}</em>` : ''}</span>`;
+    b.innerHTML = `<b>${md >= 0 ? `<i class="md m${md}"></i>` : ''}${L(tr.name)}</b><canvas></canvas><span class="note">${L(tr.desc)} · <bdi dir="ltr">${tr.len.toFixed(0)} m</bdi>${best && best.total ? ' · ' + L('rekor') + ' ' + fmt(best.total) : ''}${goal ? `<br><em>${goal}</em>` : ''}</span>`;
     trackThumb(b.querySelector('canvas'), tr);
     b.onclick = () => { S.rTrack = i; save(); refresh.sRace(); }; tc.appendChild(b);
   });
@@ -148,20 +154,18 @@ refresh.sRace = () => {
 };
 $('rStart').onclick = () => startRace({ track: S.rTrack, laps: S.rLaps, bots: S.rBots, diff: S.rDiff, online: false, startLocal: performance.now() + 3500 });
 
-// garaj
-refresh.sGarage = () => {
-  const GN = { DENGE: L('Denge') + ' 15,7:1', TAKLA: L('Takla') + ' 17,9:1', HIZ: L('Hız') + ' 13,9:1' }, MN = { strong: L('3V tipi'), medium: L('Standart'), weak: L('6V tipi') };
-  seg($('gGear'), Object.entries(GN), S.gear, v => { S.gear = v; save(); stats(); });
-  seg($('gMotor'), Object.entries(MN), S.motor, v => { S.motor = v; save(); stats(); });
-  $('gGearNote').textContent = L('Aynı deliklere takılan üç set: Takla daha çok tork, Hız daha çok tepe hız.');
-  $('gMotorNote').textContent = L('Motorunun uçları arası 1,5–3 Ω ise 3V tipi, 6 Ω ve üstüyse 6V tipidir.');
-  stats();
-  function stats() {
-    const g = GARAGE[S.gear + '_' + S.motor], rows = [[L('Tepe hız'), g.top, 15, `${String(g.top).replace('.', dec())} km/h`], ['0–5 km/h', g.t5 ? 1 / g.t5 : 0, 5, g.t5 ? `${String(g.t5).replace('.', dec())} s` : L('ulaşamaz')],
-      [L('Takla'), S.motor === 'weak' ? 0.5 : 1, 1, S.motor === 'weak' ? L('zor') : L('kolay')]];
-    $('gStats').innerHTML = rows.map(([n, v, mx, t]) => `<div class="stat"><span>${n}</span><span class="bar"><i style="width:${Math.min(100, v / mx * 100)}%"></i></span><b>${t}</b></div>`).join('');
-  }
-};
+// ------------------------------------------------------------------ garaj
+const garage = createGarage({ R, W, S, save, seg, locked, total: () => score.view.total, paint: (el) => paintColors(el),
+  canDrive: () => state === 'menu' && !net.room,
+  onCar: () => { net.setProfile(profile()); if (net.room && net.hosting) { net.room.car = myCar(); net.pushRoom(); } },
+  onDrive: (id) => { trial = locked(id) ? id : null; net.setProfile(profile()); startFree(); if (trial) hud.toast(L('Deneme sürüşü: {0}', L(carOf(id).name)), 1800); } });
+let garFrom = 'sMenu';
+function openGarage(from, id) { garFrom = from; if (!S.garSeen) { S.garSeen = 1; save(); } show('sGarage', id); }
+refresh.sGarage = (id) => garage.open(id);
+const closeGarage = () => show(garFrom);
+$('gBack').onclick = closeGarage;
+// kurulum ekranlarındaki "aracım" düğmesi
+function carButton(el, from) { const c = carOf(myCar()); el.innerHTML = '<img src="img/' + c.id + '.webp" alt=""><span></span>'; el.querySelector('span').textContent = L(c.name); el.setAttribute('aria-label', L('Araç') + ': ' + L(c.name)); el.onclick = () => openGarage(from); }
 
 // ayarlar
 refresh.sSettings = () => {
@@ -187,16 +191,16 @@ refresh.sSettings = () => {
 $('sPrivOpt').onclick = () => ads.privacyOptions();
 $('sPrivPol').onclick = () => ads.privacyPolicy();
 window.onAdsState = () => { if (!$('sSettings').hidden) refresh.sSettings(); };
-$('sDefaults').onclick = () => { const keep = { name: S.name, color: S.color, best: S.best, lang: S.lang, tut: S.tut }; Object.assign(S, DEF, keep); save(); refresh.sSettings(); audio.setEnabled(); };
+$('sDefaults').onclick = () => { const keep = { name: S.name, color: S.color, best: S.best, lang: S.lang, tut: S.tut, car: S.car, garSeen: S.garSeen }; Object.assign(S, DEF, keep); save(); refresh.sSettings(); audio.setEnabled(); };
 
 // ------------------------------------------------------------------ çok oyunculu lobi
 refresh.sLobby = () => {
-  updateStatus();
+  updateStatus(); carButton($('oCar'), 'sLobby'); $('oSameT').textContent = L('Herkes aynı araç: {0} (DENGE, standart motor)', L(carOf(myCar()).name));
   const peers = [...net.peers.values()].filter(p => !p.bot);
   const MODE = { menu: L('menüde'), free: L('serbest sürüşte'), lobby: L('odada'), race: L('yarışta') };
   $('peerList').innerHTML = peers.length ? '' : '<div class="empty">' + L('Henüz kimse görünmüyor. Diğer cihazlarda oyunu açın.') + '</div>';
   for (const p of peers) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<i class="dot"></i><span class="grow"></span><span class="meta"></span>`;
-    d.querySelector('.dot').style.background = p.color; d.querySelector('.grow').textContent = p.name; d.querySelector('.meta').textContent = MODE[p.mode] || ''; $('peerList').appendChild(d); }
+    d.querySelector('.dot').style.background = p.color; d.querySelector('.grow').textContent = p.name; d.querySelector('.meta').textContent = L(carOf(p.garage).name) + ' · ' + (MODE[p.mode] || ''); $('peerList').appendChild(d); }
   const rooms = peers.filter(p => p.host);
   $('roomList').innerHTML = rooms.length ? '' : '<div class="empty">' + L('Açık oda yok. Sağdan bir oda kurabilirsin.') + '</div>';
   for (const p of rooms) {
@@ -213,16 +217,18 @@ refresh.sLobby = () => {
   seg($('oBots'), [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], S.oBots, v => { S.oBots = v; save(); });
   seg($('oDiff'), Object.entries(DIFF).map(([k, d]) => [k, L(d.name)]), S.oDiff, v => { S.oDiff = v; save(); });
 };
-$('oCreate').onclick = () => { net.createRoom({ track: S.oTrack, laps: S.oLaps, bots: S.oBots, diff: S.oDiff, same: $('oSame').checked }); show('sRoom'); };
+$('oCreate').onclick = () => { net.createRoom({ track: S.oTrack, laps: S.oLaps, bots: S.oBots, diff: S.oDiff, same: $('oSame').checked, car: myCar() }); show('sRoom'); };
 $('freeTogether').onclick = () => startFree();
 refresh.sRoom = () => {
   const r = net.room; if (!r) { show('sLobby'); return; }
   const tr = W.tracks[r.track] || W.tracks[0];
   $('roomTitle').textContent = (net.hosting ? L('Odan') : L('{0} odası', r.host)) + ' · ' + L(tr.name);
-  $('roomInfo').innerHTML = `<span>${L('Pist')}</span><span>${L(tr.name)} (${tr.len.toFixed(0)} m)</span><span>${L('Tur')}</span><span>${r.laps}</span><span>${L('Bot')}</span><span>${r.bots} (${L((DIFF[r.diff] || DIFF.orta).name)})</span><span>${L('Araç')}</span><span>${r.same ? L('herkes aynı (DENGE, standart)') : L('herkes kendi garajı')}</span>`;
+  $('roomInfo').innerHTML = `<span>${L('Pist')}</span><span>${L(tr.name)} (<bdi dir="ltr">${tr.len.toFixed(0)} m</bdi>)</span><span>${L('Tur')}</span><span>${r.laps}</span><span>${L('Bot')}</span><span>${r.bots} (${L((DIFF[r.diff] || DIFF.orta).name)})</span><span>${L('Araç')}</span><span>${r.same ? L('herkes {0} (DENGE, standart)', L(carOf(r.car).name)) : L('herkes kendi garajı')}</span>`;
+  $('roomCar').hidden = !!r.same && !net.hosting; carButton($('roomCar'), 'sRoom');
   $('roomMembers').innerHTML = '';
   for (const m of r.members || []) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<i class="dot"></i><span class="grow"></span><span class="meta"></span>`;
-    d.querySelector('.dot').style.background = m.color; d.querySelector('.grow').textContent = m.name; d.querySelector('.meta').textContent = m.id === r.id ? L('ev sahibi') : (m.id === net.me.id ? L('sen') : ''); $('roomMembers').appendChild(d); }
+    d.querySelector('.dot').style.background = m.color; d.querySelector('.grow').textContent = m.name; const mc = r.same ? r.car : m.id === net.me.id ? myCar() : (net.peers.get(m.id) || {}).garage;
+    d.querySelector('.meta').textContent = L(carOf(mc).name) + (m.id === r.id ? ' · ' + L('ev sahibi') : m.id === net.me.id ? ' · ' + L('sen') : ''); $('roomMembers').appendChild(d); }
   $('roomStart').hidden = !net.hosting;
   $('roomWait').textContent = net.hosting ? L('{0} oyuncu + {1} bot. En fazla 8 oyuncu.', (r.members || []).length, r.bots) : (r.joined ? L('Ev sahibinin yarışı başlatması bekleniyor…') : L('Odaya bağlanılıyor…'));
 };
@@ -233,13 +239,13 @@ $('roomStart').onclick = () => {
   for (let b = 0; b < r.bots; b++) grid[net.me.id + '-b' + b] = k++;
   r.results = null; net.startRace(grid);
 };
-net.on('peers', () => { if (!$('sLobby').hidden) refresh.sLobby(); if (!$('sMenu').hidden) updateStatus(); });
+net.on('peers', () => { if (!$('sLobby').hidden) refresh.sLobby(); if (!$('sRoom').hidden && net.room) refresh.sRoom(); if (!$('sMenu').hidden) updateStatus(); });
 net.on('room', () => { if (!$('sRoom').hidden) refresh.sRoom(); });
 net.on('roomClosed', () => { if (state === 'race' && game.race && game.race.online) { endSession(); } hud.toast('Oda kapandı', 2000); show('sLobby'); });
 net.on('go', () => {
   const r = net.room; if (!r) return;
   net.mode = 'race';
-  startRace({ track: r.track, laps: r.laps, bots: r.bots, diff: r.diff, online: true, grid: r.grid, same: r.same, startLocal: r.startAt - (net.hosting ? 0 : net.offset) });
+  startRace({ track: r.track, laps: r.laps, bots: r.bots, diff: r.diff, online: true, grid: r.grid, same: r.same, car: r.car, startLocal: r.startAt - (net.hosting ? 0 : net.offset) });
 });
 net.on('fin', (id, time, best, bot) => game.hostFin(id, time, best, bot));
 net.on('results', (list) => { if (game.race && game.race.online && !game.race.results) { game.race.results = list; showResults(list); } });
@@ -247,21 +253,22 @@ net.on('results', (list) => { if (game.race && game.race.online && !game.race.re
 // ------------------------------------------------------------------ oturum
 function startFree(tut) {
   audio.unlock(); state = 'free'; net.mode = 'free'; input.calibrate();
-  game.startFree(); show(null); playing(true);
+  game.startFree(); camReset(); show(null); playing(true);
   $('raceInfo').hidden = true; $('lapInfo').hidden = true; $('stand').innerHTML = '';
   drawMiniBase(null); paused = false;
   if (tut === true || (!S.tut && !score.s.races)) coachStart(); else hud.toast('Serbest sürüş', 1000);
 }
 function startRace(o) {
   audio.unlock(); state = 'race'; if (!o.online) net.mode = 'menu'; input.calibrate();
-  coachEnd(false); game.startRace(o); show(null); playing(true);
+  coachEnd(false); game.startRace(o); camReset(); show(null); playing(true);
   $('raceInfo').hidden = false; $('lapInfo').hidden = true;
   drawMiniBase(game.race.tr); lastCount = 99; paused = false;
 }
 function endSession() { coachEnd(false); flushDrive(); pushScore(); game.dispose(); state = 'menu'; playing(false); paused = false; if (net.room && !net.room.status) net.mode = 'menu'; }
 function toMenu() {
   if (net.room) net.leaveRoom();
-  net.mode = 'menu'; endSession(); show('sMenu');
+  const id = trial; trial = null; net.setProfile(profile());
+  net.mode = 'menu'; endSession(); if (id) openGarage('sMenu', id); else show('sMenu');
 }
 function showResults(list) {
   const body = $('resBody'); body.innerHTML = '';
@@ -294,7 +301,8 @@ function awardRace(list, me) {
     d.querySelector('span').textContent = L(it.t, ...(it.a || [])); if (it.mission) it.note = missionText(it.mission); if (it.note) { const sm = document.createElement('small'); sm.textContent = it.note; d.querySelector('span').appendChild(sm); }
     d.querySelector('b').textContent = '+' + nf(it.v); $('resPtsList').appendChild(d); }
   const v = score.view, lv1 = level(v.total).n;
-  if (lv1 > lv0) { const d = document.createElement('div'); d.className = 'gain up'; d.textContent = L('{0}. seviyeye çıktın!', lv1); if (UNLOCKS.some(([, n]) => n > lv0 && n <= lv1)) d.textContent += ' ' + L('Yeni araç rengi açıldı.'); $('resPtsList').prepend(d); }
+  if (lv1 > lv0) { const d = document.createElement('div'); d.className = 'gain up'; d.textContent = L('{0}. seviyeye çıktın!', lv1); if (UNLOCKS.some(([, n]) => n > lv0 && n <= lv1)) d.textContent += ' ' + L('Yeni araç rengi açıldı.');
+    for (const c of CARS) if (c.lvl > lv0 && c.lvl <= lv1) d.textContent += ' ' + L('Yeni araç: {0}!', L(c.name)); $('resPtsList').prepend(d); }
   const md = R.online ? -1 : medal(R.tr.id, R.laps, me.time); $('resMedal').hidden = md < 0;
   if (md >= 0) { $('resMedal').className = 'md big m' + md; $('resMedal').title = L(MEDALS[md]); $('resTitle').textContent += ' ' + L('{0} madalya', L(MEDALS[md])); }
   askReview = store.wantReview(score.s.races, me.pos === 1 && list.length > 1 && !R.online);
@@ -407,7 +415,7 @@ function pause(on) {
 }
 $('bPause').onclick = () => pause(true);
 $('pResume').onclick = () => pause(false);
-$('pRestart').onclick = () => { if (state === 'free') { pause(false); game.startFree(); } else if (game.race) { const r = game.race; startRace({ track: W.tracks.indexOf(r.tr), laps: r.laps, bots: S.rBots, diff: S.rDiff, online: false, startLocal: performance.now() + 3500 }); } };
+$('pRestart').onclick = () => { if (state === 'free') { pause(false); game.startFree(); camReset(); } else if (game.race) { const r = game.race; startRace({ track: W.tracks.indexOf(r.tr), laps: r.laps, bots: S.rBots, diff: S.rDiff, online: false, startLocal: performance.now() + 3500 }); } };
 $('pSettings').onclick = () => { returnTo = 'sPause'; show('sSettings'); };
 $('pTilt').onclick = () => { input.calibrate(); hud.toast('Eğim ortalandı', 900); };
 $('pMenu').onclick = () => toMenu();
@@ -419,6 +427,7 @@ window.onAndroidBack = () => {
   if (!$('sPause').hidden) { pause(false); return; }
   if (!$('sSettings').hidden && returnTo === 'sPause') { show('sPause'); return; }
   if (!$('sResults').hidden) { toMenu(); return; }
+  if (!$('sGarage').hidden) { closeGarage(); return; }
   if (!$('sRoom').hidden) { net.leaveRoom(); show('sLobby'); return; }
   if (!$('sMenu').hidden) {
     if (performance.now() - backT < 2000) { native && native.exitApp && native.exitApp(); return; }
@@ -449,7 +458,7 @@ function drawMini() {
   for (const d of game.drivers.slice(1)) { const p = d.car.S.p; dot(p[0], p[2], d.color); }
   for (const rv of game.remotes.values()) if (rv.cur) dot(rv.cur.p[0], rv.cur.p[2], rv.p.color);
   const P = game.player; if (!P) return;
-  const p = P.car.S.p, f = quatFwd(P.car.S.q), a = Math.atan2(f[2] * (P.inv ? -1 : 1), f[0] * (P.inv ? -1 : 1));
+  const p = P.car.S.p, a = Math.atan2(P.head[1], P.head[0]);
   mc.save(); mc.translate(mx(p[0]), mz(p[2])); mc.rotate(a); mc.fillStyle = '#fff'; mc.strokeStyle = '#000'; mc.lineWidth = 2;
   mc.beginPath(); mc.moveTo(9, 0); mc.lineTo(-6, 6); mc.lineTo(-3, 0); mc.lineTo(-6, -6); mc.closePath(); mc.stroke(); mc.fill(); mc.restore();
 }
@@ -457,6 +466,7 @@ function drawMini() {
 // ------------------------------------------------------------------ kamera
 const cam = R.camera, camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), head = new THREE.Vector3(1, 0, 0), tmp = new THREE.Vector3(), qbuf = [];
 let camMode = S.cam, camInit = false;
+function camReset() { const P = game.player; if (P) head.set(P.head[0], 0, P.head[1]); camInit = false; }
 const CAMS = ['takip', 'uzak', 'ust', 'surucu'];
 function blockedAt(x, y, z) {
   for (const c of W.query(x, z, 0.02, qbuf)) if (c.kind === 'building') {
@@ -466,12 +476,12 @@ function blockedAt(x, y, z) {
 }
 function updateCamera(dt) {
   const P = game.player; if (!P) return;
-  const rp = P.car.refPose(), p = rp.pos, f = quatFwd(rp.q), sg = P.inv ? -1 : 1;
-  tmp.set(f[0] * sg, 0, f[2] * sg); if (tmp.lengthSq() > 0.05) { tmp.normalize(); head.lerp(tmp, 1 - Math.exp(-dt * 5)).normalize(); }
-  const cfg = { takip: [0.42, 0.17], uzak: [0.9, 0.42] }[camMode];
+  const rp = P.car.refPose(), p = rp.pos, sg = P.inv ? -1 : 1, D = P.def, E = D.eye;
+  tmp.set(P.head[0], 0, P.head[1]); head.lerp(tmp, 1 - Math.exp(-dt * 5)).normalize();
+  const cfg = { takip: [0.42 * D.cam, 0.17 * D.cam], uzak: [0.9 * D.cam, 0.42 * D.cam] }[camMode];
   let want;
   if (camMode === 'ust') { want = new THREE.Vector3(p[0] - head.x * 0.4, p[1] + 2.0, p[2] - head.z * 0.4); camLook.set(p[0] + head.x * 0.3, p[1], p[2] + head.z * 0.3); }
-  else if (camMode === 'surucu') { const u = quatUp(rp.q); want = new THREE.Vector3(p[0] + u[0] * 0.05 * sg + head.x * 0.02, p[1] + 0.05, p[2] + u[2] * 0.05 * sg + head.z * 0.02); camLook.set(p[0] + head.x * 1.2, p[1] + 0.02, p[2] + head.z * 1.2); }
+  else if (camMode === 'surucu') { const u = quatUp(rp.q); want = new THREE.Vector3(p[0] + u[0] * E[1] * sg + head.x * E[0], p[1] + E[1], p[2] + u[2] * E[1] * sg + head.z * E[0]); camLook.set(p[0] + head.x * 1.2, p[1] + 0.02, p[2] + head.z * 1.2); }
   else {
     const gh = heightAt(W, p[0], p[2], qbuf);
     want = new THREE.Vector3(p[0] - head.x * cfg[0], Math.max(p[1], gh + 0.035) + cfg[1], p[2] - head.z * cfg[0]);
@@ -482,6 +492,13 @@ function updateCamera(dt) {
   cam.position.copy(camPos); cam.lookAt(camLook);
   cam.fov = camMode === 'surucu' ? 72 : 62; cam.updateProjectionMatrix();
   R.followSun(p[0], p[2]);
+  // kamerayla oyuncunun arasına giren araç (arkadan gelen Canavar gibi) görüşü kapatmasın: o sırada çizilmez, gölgesi kalır
+  const hide = camMode === 'takip' || camMode === 'uzak', c = cam.position, sx = p[0] - c.x, sy = p[1] - c.y, sz = p[2] - c.z, ll = sx * sx + sy * sy + sz * sz;
+  for (const v of game.others()) {
+    const q = v.root.position, ax = q.x - c.x, ay = q.y - c.y, az = q.z - c.z, t = Math.max(0, Math.min(1, (ax * sx + ay * sy + az * sz) / ll));
+    const near = Math.hypot(ax - sx * t, ay - sy * t, az - sz * t) - (v.root.visible ? 0 : 0.03);          // pay: sınırda yanıp sönmesin
+    v.root.visible = !(hide && t < 0.75 && near < (t ? v.def.wid * 0.5 + 0.03 : v.def.len * 0.5 + 0.05));
+  }
 }
 let orbit = 0;
 function menuCamera(dt) {
@@ -511,10 +528,9 @@ function loop(t) {
   const minGap = 1000 / S.fps - 2;
   if (t - lastRender < minGap) return;
   lastRender = t;
-  if (state === 'menu') menuCamera(dt); else { game.render(dt); updateCamera(Math.max(dt, 1 / S.fps)); }
-  R.renderer.render(R.scene, R.camera);
+  if (state === 'menu') { if ($('sGarage').hidden) menuCamera(dt); else garage.frame(dt); } else { game.render(dt); updateCamera(Math.max(dt, 1 / S.fps)); }
   frames++;
-  if (t - perfT > 1000) {                // dinamik çözünürlük
+  if (t - perfT > 1000) {                // dinamik çözünürlük (tuvali siler, o yüzden çizimden önce)
     const fps = frames * 1000 / (t - perfT); frames = 0; perfT = t;
     if (state !== 'menu') {
       if (fps < S.fps * 0.82) { slowSecs++; fastSecs = 0; } else if (fps > S.fps * 0.96) { fastSecs++; slowSecs = 0; } else { slowSecs = fastSecs = 0; }
@@ -523,13 +539,14 @@ function loop(t) {
     }
     if (state === 'menu') updateStatus();
   }
+  R.renderer.render(R.scene, R.camera);
   if (state !== 'menu' && t - hudT > 100) { hudT = t; updateHud(); }
   if (!$('sSettings').hidden && S.controls === 'egim') $('sTiltLive').textContent = input.tilt.ok ? L('şu an {0}%', Math.round(input.tiltSteer() * 100)) : L('eğim algılayıcısı yok');
 }
 function gameFeedback(dt) {
   const P = game.player; if (!P) return;
   const S2 = P.car.S, tm = P.car.telemetry();
-  audio.motorsFrom(tm.side);
+  audio.motorsFrom(tm.side, P.def.pitch);
   if (prevV) { const dv = Math.hypot(S2.v[0] - prevV[0], S2.v[1] - prevV[1], S2.v[2] - prevV[2]) / Math.max(dt, 1 / 120); if (dv > 25) { audio.bump(dv / 80); if (dv > 45) vib(Math.min(60, dv / 2)); } }
   prevV = S2.v.slice();
   dDist += Math.hypot(S2.v[0], S2.v[2]) * dt; if (dDist > 20) flushDrive();
@@ -593,4 +610,4 @@ $('gl').addEventListener('webglcontextrestored', () => clearTimeout(ctxLost));
   S.lang = await setLang(S.lang);
   window.__ready = true; $('loading').hidden = true; show('sMenu'); requestAnimationFrame(loop);
 })();
-window.__game = { game, net, W, S, input, score, showResults, show };       // test için
+window.__game = { game, net, W, S, input, score, garage, showResults, show, cam: (m) => { camMode = m; camInit = false; } };       // test için

@@ -27,6 +27,7 @@ export function detect() {
 
 // sayılar: 6.200 (tr) / 6,200 (en) ...
 export const nf = (n) => Math.round(n).toLocaleString(locale(), { useGrouping: true }).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+export const pct = (n) => (n / 100).toLocaleString(locale(), { style: 'percent' }).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٪', '%');   // %84 (tr) / 84% (en)
 export const dec = () => (1.5).toLocaleString(locale()).includes(',') ? ',' : '.';
 
 const orig = new WeakMap(), origAttr = new WeakMap();

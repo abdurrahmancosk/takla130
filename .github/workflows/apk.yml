@@ -30,6 +30,9 @@ jobs:
       - name: Puan, görev ve madalya testleri
         run: node android/test/score.test.mjs
 
+      - name: Araç testleri (fizik, taklalar, botlar, çarpışma, takılma)
+        run: node android/test/cars.test.mjs
+
       - name: three.js indir
         run: bash tools/three-indir.sh
 

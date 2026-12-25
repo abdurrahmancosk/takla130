@@ -24,11 +24,12 @@ class BrowserTransport {
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 const now = () => performance.now();
+const carId = (c) => typeof c === 'string' ? c.slice(0, 12) : 'takla';
 
 export class Net {
   constructor(profile) {
     this.tr = window.TaklaLan ? new AndroidTransport() : new BrowserTransport();
-    this.me = { id: rid(), name: profile.name, color: profile.color };
+    this.me = { id: rid(), name: profile.name, color: profile.color, car: profile.car || 'takla' };
     this.peers = new Map();      // id -> { id, name, color, mode, room, last, states: [], bot }
     this.mode = 'menu';          // menu | free | lobby | race
     this.room = null;            // { id(host), host, track, laps, bots, diff, same, members:[], status, startAt }
@@ -40,12 +41,12 @@ export class Net {
   }
   on(ev, f) { this.handlers[ev] = f; }
   emit(ev, ...a) { if (this.handlers[ev]) this.handlers[ev](...a); }
-  setProfile(p) { this.me.name = p.name; this.me.color = p.color; }
+  setProfile(p) { this.me.name = p.name; this.me.color = p.color; this.me.car = p.car || 'takla'; }
   hostNow() { return now() + (this.hosting ? 0 : this.offset); }
 
   send(o) { o.id = this.me.id; o.v = VER; this.tr.send(o); }
   beacon() {
-    const b = { t: 'b', n: this.me.name, c: this.me.color, m: this.mode, r: this.room ? this.room.id : '' };
+    const b = { t: 'b', n: this.me.name, c: this.me.color, cr: this.me.car, m: this.mode, r: this.room ? this.room.id : '' };
     if (this.hosting && this.room) b.h = { tr: this.room.track, laps: this.room.laps, bots: this.room.bots, n: this.room.members.length, st: this.room.status };
     this.send(b);
   }
@@ -71,8 +72,9 @@ export class Net {
     const p = this.peer(m.id); p.last = t;
     switch (m.t) {
       case 'b': {
-        const ch = p.name !== m.n || p.mode !== m.m || JSON.stringify(p.host) !== JSON.stringify(m.h || null) || p.room !== m.r;
-        p.name = String(m.n).slice(0, 16); p.color = /^#[0-9a-f]{6}$/i.test(m.c) ? m.c : '#999'; p.mode = m.m; p.room = m.r; p.host = m.h || null; p.ip = m._ip;
+        const ch = p.name !== m.n || p.color !== m.c || p.mode !== m.m || p.garage !== carId(m.cr) || JSON.stringify(p.host) !== JSON.stringify(m.h || null) || p.room !== m.r;
+        p.name = String(m.n).slice(0, 16); p.color = /^#[0-9a-f]{6}$/i.test(m.c) ? m.c : '#999'; p.mode = m.m; p.room = m.r; p.host = m.h || null; p.ip = m._ip; p.garage = carId(m.cr);
+        if (ch && this.hosting && this.room) { const x = this.room.members.find(y => y.id === m.id); if (x && (x.name !== p.name || x.color !== p.color)) { x.name = p.name; x.color = p.color; this.pushRoom(); } }   // odadayken adını ya da rengini değiştirmiş
         if (ch) this.emit('peers'); break;
       }
       case 's': {   // araç durumu (oyuncu ya da ev sahibinin botu)
@@ -80,8 +82,8 @@ export class Net {
         let q = key === m.id ? p : this.peer(key);
         if (m.bot) { q.last = t; q.bot = true; q.owner = m.id; q.name = m.bn; q.color = m.bc; q.mode = m.m; q.room = m.r; }
         if (q.seq && m.k <= q.seq && m.k > q.seq - 1000) return;      // eski ya da yinelenen paket
-        q.seq = m.k;
-        q.states.push({ rt: t, p: m.p, q: m.q, th: m.th, sp: m.sp, lap: m.lap, cp: m.cp, pr: m.pr, fin: m.fin });
+        q.seq = m.k; q.car = carId(m.cr);                              // eski sürümler araç göndermez: TAKLA-130
+        q.states.push({ rt: t, p: m.p, q: m.q, th: m.th, st: +m.a || 0, sp: m.sp, lap: m.lap, cp: m.cp, pr: m.pr, fin: m.fin });
         if (q.states.length > 12) q.states.shift();
         q.race = { lap: m.lap, pr: m.pr, fin: m.fin, cp: m.cp };
         break;
@@ -115,7 +117,7 @@ export class Net {
   // ---------------------------------------------------------------- oda
   createRoom(opts) {
     this.hosting = true; this.offset = 0;
-    this.room = { id: this.me.id, host: this.me.name, track: opts.track, laps: opts.laps, bots: opts.bots, diff: opts.diff, same: opts.same,
+    this.room = { id: this.me.id, host: this.me.name, track: opts.track, laps: opts.laps, bots: opts.bots, diff: opts.diff, same: opts.same, car: opts.car,
       members: [{ id: this.me.id, name: this.me.name, color: this.me.color }], status: 'wait', startAt: 0 };
     this.mode = 'lobby'; this.beacon(); this.pushRoom();
   }
@@ -145,7 +147,7 @@ export class Net {
   sendState(st, bot) {
     const r3 = (v) => Math.round(v * 1000) / 1000, r4 = (v) => Math.round(v * 10000) / 10000;
     const o = { t: 's', k: ++this.seq, m: this.mode, r: this.room ? this.room.id : '', p: st.p.map(r3), q: st.q.map(r4), th: st.th.map(x => Math.round(x * 100) / 100),
-      sp: Math.round(st.sp * 100) / 100, lap: st.lap | 0, cp: st.cp | 0, pr: Math.round((st.pr || 0) * 100) / 100, fin: st.fin || 0 };
+      sp: Math.round(st.sp * 100) / 100, cr: st.car, a: Math.round((st.st || 0) * 100) / 100, lap: st.lap | 0, cp: st.cp | 0, pr: Math.round((st.pr || 0) * 100) / 100, fin: st.fin || 0 };
     if (bot) { o.bot = bot.id; o.bn = bot.name; o.bc = bot.color; }
     this.send(o);
   }
@@ -172,10 +174,10 @@ export function sampleRemote(p, delay = 120) {
   if (t > b.rt) {     // ileri tahmin
     const prev = S.length > 1 ? S[S.length - 2] : b, dt = Math.min(0.25, (t - b.rt) / 1000), span = Math.max(0.02, (b.rt - prev.rt) / 1000);
     const v = b.p.map((x, k) => (x - prev.p[k]) / span);
-    return { p: b.p.map((x, k) => x + v[k] * dt), q: b.q, th: b.th, sp: b.sp };
+    return { p: b.p.map((x, k) => x + v[k] * dt), q: b.q, th: b.th, st: b.st, sp: b.sp };
   }
   const f = b.rt > a.rt ? (t - a.rt) / (b.rt - a.rt) : 1;
-  return { p: a.p.map((x, k) => x + (b.p[k] - x) * f), q: slerp(a.q, b.q, f), th: a.th.map((x, k) => x + (b.th[k] - x) * f), sp: a.sp + (b.sp - a.sp) * f };
+  return { p: a.p.map((x, k) => x + (b.p[k] - x) * f), q: slerp(a.q, b.q, f), th: a.th.map((x, k) => x + (b.th[k] - x) * f), st: a.st + (b.st - a.st) * f, sp: a.sp + (b.sp - a.sp) * f };
 }
 function slerp(a, b, t) {
   let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const s = d < 0 ? -1 : 1; d *= s;

@@ -19,14 +19,14 @@ export class Audio {
   setEnabled() { if (this.master) this.master.gain.value = this.s.sound ? this.s.volume : 0; }
   pause(p) { if (!this.ctx) return; if (p) this.ctx.suspend(); else this.ctx.resume(); }
   // side: telemetry().side ; her karede
-  motorsFrom(side) {
+  motorsFrom(side, pitch = 1) {       // pitch: araca göre ses perdesi (dozer kalın, yarışçı tiz)
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     side.forEach((s, k) => {
       const m = this.motors[k], rpm = Math.abs(s.rpm || 0), load = Math.min(1, Math.abs(s.I || 0) / 2.2);
-      const f = 60 + rpm / 60 * 1.0;                       // komütatör vızıltısı ~ devir/60 Hz
+      const f = (60 + rpm / 60) * pitch;                   // komütatör vızıltısı ~ devir/60 Hz
       m.o.frequency.setTargetAtTime(f, t, 0.03); m.o2.frequency.setTargetAtTime(f * 2, t, 0.03);
-      m.f.frequency.setTargetAtTime(600 + rpm * 0.25, t, 0.05);
+      m.f.frequency.setTargetAtTime((600 + rpm * 0.25) * Math.sqrt(pitch), t, 0.05);
       m.g.gain.setTargetAtTime(Math.abs(s.u || 0) > 0.01 || rpm > 300 ? 0.025 + 0.06 * load + rpm / 9000 * 0.04 : 0, t, 0.05);
     });
   }
@@ -42,6 +42,14 @@ export class Audio {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = freq;
     g.gain.setValueAtTime(0.12, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
     o.connect(g); g.connect(this.master); o.start(); o.stop(c.currentTime + dur + 0.02);
+  }
+  // yaylı takla: yay boşalması
+  spring() {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle';
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.09); o.frequency.exponentialRampToValueAtTime(260, t + 0.24);
+    g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    o.connect(g); g.connect(this.master); o.start(); o.stop(t + 0.28);
   }
   finish() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.beep(f, 0.18), i * 130)); }
 }

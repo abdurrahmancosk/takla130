@@ -72,9 +72,24 @@ button.sw.lock { opacity: 0.55; color: #fff; font-size: 12px; font-weight: 800; 
 .track.on { border-color: var(--lime); }
 .track canvas { width: 84px; height: 56px; grid-column: 2; grid-row: 1 / 3; }
 .head { position: sticky; top: 0; z-index: 2; justify-content: space-between; flex-wrap: nowrap; background: #11141a; border-radius: 12px; padding: 4px 4px 4px 12px; }
-.stat { display: grid; grid-template-columns: 110px 1fr 56px; gap: 8px; align-items: center; font-size: 13px; }
 .bar { height: 8px; background: rgba(255, 255, 255, 0.1); border-radius: 4px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--lime); border-radius: 4px; }
+/* garaj */
+#sGarage { place-items: stretch; background: linear-gradient(90deg, rgba(10, 12, 15, 0.94) 0%, rgba(10, 12, 15, 0.86) 42%, rgba(10, 12, 15, 0) 60%); }
+#sGarage[dir=rtl] { background: linear-gradient(270deg, rgba(10, 12, 15, 0.94) 0%, rgba(10, 12, 15, 0.86) 42%, rgba(10, 12, 15, 0) 60%); }
+.gar { display: grid; grid-template-columns: minmax(0, 48fr) minmax(0, 52fr); gap: 14px; min-height: 0; height: 100%; }
+.garL { overflow-y: auto; display: grid; gap: 10px; align-content: start; touch-action: pan-y; min-height: 0; scrollbar-width: none; }
+.garR { display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; min-height: 0; touch-action: none; cursor: grab; }
+#gInfo { background: var(--panel); border-radius: 12px; padding: 6px 14px 8px; max-width: 46ch; } #gInfo p { margin: 0; font-size: 13.5px; color: #d5dae0; }
+#gAct { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; } #gLock { background: var(--panel); border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 14px; color: var(--warn); }
+.cars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.car { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 4px 4px 6px; display: grid; justify-items: center; font-size: 13.5px; min-width: 0; }
+.car img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; display: block; pointer-events: none; } .car b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.car.see { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.6); } .car.on { border-color: var(--lime); } .car.lock img { filter: grayscale(0.75) brightness(0.6); }
+.car .lk, .car .ok { position: absolute; top: 5px; inset-inline-end: 5px; font-size: 11.5px; font-weight: 800; border-radius: 7px; padding: 2px 7px; background: rgba(0, 0, 0, 0.72); color: var(--warn); } .car .ok { background: var(--lime); color: #15180a; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 14px; } .stats > div { display: grid; gap: 1px; min-width: 0; } .stats span { font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stats b { font-size: 14.5px; } .stats .bar { height: 5px; }
+.carb { display: flex !important; align-items: center; gap: 6px; white-space: nowrap; } .carb img { width: 46px; height: 26px; object-fit: contain; margin: -4px 0; }
+.btn { position: relative; } .new { position: absolute; top: -7px; inset-inline-end: -4px; background: var(--lime); color: #15180a; font-style: normal; font-size: 11px; font-weight: 900; border-radius: 7px; padding: 2px 7px; }
 .toggle { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; }
 .note { color: var(--mut); font-size: 12.5px; line-height: 1.45; margin: 0; }
 .status { font-size: 12.5px; color: var(--mut); max-width: 46ch; text-align: right; }
@@ -133,7 +148,9 @@ tr.me td { color: var(--lime); font-weight: 800; }
 .gain b { color: var(--lime); white-space: nowrap; }
 .gtot { font-size: 22px; font-weight: 900; font-style: italic; color: var(--lime); }
 #loading { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #0e1013; font-weight: 700; }
-@media (max-height: 440px) { #sMenu .sub { display: none; } .title { font-size: 34px; } .btn { padding: 9px 12px; min-height: 42px; font-size: 15px; } .box { padding: 10px; } .card { gap: 10px; } #mini { width: 104px; height: 104px; } .speed { font-size: 30px; } #bFlip { width: 66px; height: 66px; } }
+@media (max-width: 700px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-height: 440px) { #sMenu .sub { display: none; } .title { font-size: 34px; } .btn { padding: 9px 12px; min-height: 42px; font-size: 15px; } .box { padding: 10px; } .card { gap: 10px; } #mini { width: 104px; height: 104px; } .speed { font-size: 30px; } #bFlip { width: 66px; height: 66px; }
+  .car img { height: 42px; aspect-ratio: auto; } .car { padding: 2px 4px 3px; font-size: 13px; } #gLeft .head { padding: 2px 2px 2px 12px; } #gLeft .box { padding: 8px 10px; } .garL { gap: 8px; } .stats { gap: 6px 14px; } .stats span { font-size: 11.5px; } .stats b { font-size: 13.5px; } #gInfo p { font-size: 12.5px; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }</script>
 </head>
@@ -173,7 +190,7 @@ tr.me td { color: var(--lime); font-weight: 800; }
     <div class="row" style="justify-content:space-between;align-items:end">
       <div style="display:grid;gap:6px">
         <h1 class="title" translate="no">TAKLA<b>-130</b></h1>
-        <p class="sub">Gerçek aracın birebir fiziğiyle mini şehirde sür, rampalardan atla, takla at, botlara ve aynı Wi-Fi'daki arkadaşlarına karşı yarış.</p>
+        <p class="sub">Altı araçtan birini seç, mini şehirde sür, rampalardan atla, takla at, botlara ve aynı Wi-Fi'daki arkadaşlarına karşı yarış.</p>
       </div>
       <div class="status" id="netStatus"></div>
     </div>
@@ -188,7 +205,7 @@ tr.me td { color: var(--lime); font-weight: 800; }
         <button class="btn pri" id="goFree">Serbest sürüş<small>Şehirde gez, rampalarda takla at</small></button>
         <button class="btn" id="goRace">Yarış<small>Botlara karşı, 6 pist</small></button>
         <button class="btn blue" id="goLobby">Wi-Fi çok oyunculu<small>Aynı ağdaki oyuncularla yarış</small></button>
-        <button class="btn" id="goGarage">Garaj<small>Dişli seti ve motor</small></button>
+        <button class="btn" id="goGarage">Garaj<small>6 araç, renk, dişli ve motor</small><i class="new" id="goNew" hidden>YENİ</i></button>
         <button class="btn" id="goSettings">Ayarlar<small>Grafik, kontrol, ses</small></button>
         <button class="btn" id="goRank">Sıralama<small id="goRankNote">Günlük · haftalık · aylık</small></button>
       </div>
@@ -199,7 +216,7 @@ tr.me td { color: var(--lime); font-weight: 800; }
 <!-- yarış kurulumu (tek oyunculu) -->
 <section class="screen safe" id="sRace" hidden>
   <div class="card">
-    <div class="row head"><h2>Yarış</h2><span style="flex:1"></span><button class="btn sm pri" id="rStart">Yarışı başlat</button><button class="btn sm" data-back>Geri</button></div>
+    <div class="row head"><h2>Yarış</h2><span style="flex:1"></span><button class="btn sm carb" id="rCar"></button><button class="btn sm pri" id="rStart">Yarışı başlat</button><button class="btn sm" data-back>Geri</button></div>
     <div class="cols" id="trackCards"></div>
     <div class="cols">
       <div class="box"><h3>Tur sayısı</h3><div class="seg" id="rLaps"></div></div>
@@ -212,7 +229,7 @@ tr.me td { color: var(--lime); font-weight: 800; }
 <!-- çok oyunculu lobi -->
 <section class="screen safe" id="sLobby" hidden>
   <div class="card">
-    <div class="row" style="justify-content:space-between"><h2>Wi-Fi çok oyunculu</h2><button class="btn sm" data-back>Geri</button></div>
+    <div class="row head"><h2>Wi-Fi çok oyunculu</h2><span style="flex:1"></span><button class="btn sm carb" id="oCar"></button><button class="btn sm" data-back>Geri</button></div>
     <div class="status" id="lobbyStatus"></div>
     <div class="cols">
       <div class="box"><h3>Ağdaki oyuncular</h3><div class="list" id="peerList"></div></div>
@@ -223,7 +240,7 @@ tr.me td { color: var(--lime); font-weight: 800; }
         <div class="row"><span class="note">Tur</span><div class="seg" id="oLaps"></div></div>
         <div class="row"><span class="note">Bot</span><div class="seg" id="oBots"></div></div>
         <div class="row"><span class="note">Zorluk</span><div class="seg" id="oDiff"></div></div>
-        <label class="toggle"><span class="note">Herkes aynı araç (DENGE, standart motor)</span><input type="checkbox" id="oSame" checked></label>
+        <label class="toggle"><span class="note" id="oSameT"></span><input type="checkbox" id="oSame" checked></label>
         <button class="btn pri" id="oCreate">Odayı kur</button></div>
     </div>
     <p class="note">Bütün cihazlar aynı Wi-Fi ağına bağlı olmalı. Misafir ağları ve bazı modemler cihazların birbirini görmesini engeller (istemci yalıtımı). Bu durumda bir telefonun mobil erişim noktasını (hotspot) açıp diğerlerini ona bağlayın; internet gerekmez.</p>
@@ -233,7 +250,7 @@ tr.me td { color: var(--lime); font-weight: 800; }
 <!-- oda -->
 <section class="screen safe" id="sRoom" hidden>
   <div class="card">
-    <div class="row" style="justify-content:space-between"><h2 id="roomTitle">Oda</h2><button class="btn sm" id="roomLeave">Odadan çık</button></div>
+    <div class="row head"><h2 id="roomTitle">Oda</h2><span style="flex:1"></span><button class="btn sm carb" id="roomCar"></button><button class="btn sm" id="roomLeave">Odadan çık</button></div>
     <div class="cols">
       <div class="box"><h3>Yarış</h3><div class="kv" id="roomInfo"></div></div>
       <div class="box"><h3>Oyuncular</h3><div class="list" id="roomMembers"></div></div>
@@ -244,14 +261,20 @@ tr.me td { color: var(--lime); font-weight: 800; }
 
 <!-- garaj -->
 <section class="screen safe" id="sGarage" hidden>
-  <div class="card">
-    <div class="row" style="justify-content:space-between"><h2>Garaj</h2><button class="btn sm" data-back>Geri</button></div>
-    <div class="cols">
+  <div class="gar">
+    <div class="garL" id="gLeft">
+      <div class="row head"><h2>Garaj</h2><button class="btn sm" id="gBack">Geri</button></div>
+      <div class="cars" id="gCars"></div>
+      <div class="box"><div class="stats" id="gStats"></div><p class="note" id="gFlip"></p></div>
+      <div class="box"><h3>Renk</h3><div class="row" id="gColors"></div></div>
       <div class="box"><h3>Dişli seti</h3><div class="seg" id="gGear"></div><p class="note" id="gGearNote"></p></div>
-      <div class="box"><h3>Motor</h3><div class="seg" id="gMotor"></div><p class="note" id="gMotorNote"></p></div>
+      <div class="box"><h3>Motor</h3><div class="seg" id="gMotor"></div><p class="note">Motorunun uçları arası 1,5–3 Ω ise 3V tipi, 6 Ω ve üstüyse 6V tipidir.</p></div>
+      <p class="note">Değerler oyundaki fizik modelinden ölçüldü. TAKLA-130 gerçek araçtır: 203,6 g, 18650 pil, DC130 motorlar. Wi-Fi yarışlarında "herkes aynı araç" seçiliyse dişli ve motor ayarı kullanılmaz.</p>
     </div>
-    <div class="box"><h3>Ölçülen performans (gerçek aracın fiziği)</h3><div id="gStats" class="list"></div>
-      <p class="note">Değerler oyundaki fizik modelinden: 203,6 g araç, 18650 pil, DC130 motorlar. Wi-Fi yarışlarında oda "herkes aynı araç" seçiliyse garaj ayarı kullanılmaz.</p></div>
+    <div class="garR" id="gView">
+      <div id="gInfo"><h2 id="gName"></h2><p id="gDesc"></p></div>
+      <div id="gAct"><span id="gLock" hidden></span><button class="btn pri" id="gDrive"></button></div>
+    </div>
   </div>
 </section>
 

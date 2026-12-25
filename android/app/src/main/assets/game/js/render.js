@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LINE, NB, STREET, CURB } from './world.js';
+import { carOf } from './cars.js';
+import { buildCarModel, hasModel } from './carmodels.js';
 
 export const QUALITY = {
   dusuk: { label: 'Düşük', pr: 1.0, aa: false, shadows: false, others: 'proc', player: 'lo', fog: [6, 16], trees: true },
@@ -247,7 +249,7 @@ export async function loadCarModels(need) {
   MODELS = {};
   for (const k of need) if (k !== 'proc') {
     const sc = await loadGLB(`models/car_${k}.glb`);
-    sc.traverse((m) => { if (m.isMesh) { m.geometry.deleteAttribute('color'); m.geometry = toCreasedNormals(m.geometry, 0.6); } });   // CAD kenarları keskin kalsın
+    sc.traverse((m) => { if (m.isMesh) { m.geometry.deleteAttribute('color'); m.geometry.scale(1000, 1000, 1000); m.geometry = toCreasedNormals(m.geometry, 0.6); m.geometry.scale(0.001, 0.001, 0.001); } });   // CAD kenarları keskin kalsın (köşeler 0,01 birimde eşlendiği için milimetrede çalış)
     MODELS[k] = sc;
   }
 }
@@ -265,7 +267,9 @@ function mats() {
 function bodyMat(color) { return new THREE.MeshStandardMaterial({ color, roughness: 0.6 }); }
 
 // araç görünümü: kök (konum + dönüş) ve dört dönen teker grubu
-export function makeCarView(kind, color) {
+export function makeCarView(kind, color, id = 'takla') {
+  const def = carOf(id);
+  if (hasModel(id)) return view(def, buildCarModel(id, { hi: 2, lo: 1, proc: 0 }[kind], color, true));
   const root = new THREE.Group(), body = bodyMat(color), wheels = [];
   const M = mats();
   if (kind === 'proc' || !MODELS || !MODELS[kind]) {
@@ -292,16 +296,25 @@ export function makeCarView(kind, color) {
       else { m.position.copy(wp); root.add(m); }
     }
   }
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.32, depthWrite: false }));
-  blob.rotation.x = -Math.PI / 2; blob.renderOrder = 1;
+  return view(def, { root, paint: body, wheels, track: null });
+}
+function view(def, { root, paint, wheels, track }) {
+  const round = def.id === 'takla', blob = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.32, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.renderOrder = 1; blob.scale.set(round ? 0.085 : def.len * 0.54, round ? 0.085 : def.wid * 0.6, 1);
   return {
-    root, blob, body, wheels,
-    setColor(c) { body.color.set(c); },
-    setPose(p, q, th) {
+    root, blob, wheels, def,
+    setColor(c) { paint.color.set(c); },
+    dispose() { paint.dispose(); blob.geometry.dispose(); blob.material.dispose(); },      // geometriler ve ortak malzemeler önbellekte kalır
+    // steer: ön teker açısı (+ sağa), wb: fizik tekerleri (süspansiyon ezilmesi); uzak araçlarda verilmez
+    setPose(p, q, th, steer = 0, wb = null) {
       root.position.set(p[0], p[1], p[2]); root.quaternion.set(q[0], q[1], q[2], q[3]);
-      for (const w of wheels) w.g.rotation.z = th[w.side];
+      wheels.forEach((w, i) => {
+        w.g.rotation.z = th[w.side]; if (w.steer) w.g.rotation.y = -steer;
+        if (w.travel && wb) w.g.position.y += (Math.min(w.travel, Math.max(0, wb[i].def)) - w.g.position.y) * 0.6;
+      });
+      if (track) track(th);
     },
-    setBlob(x, y, z, a) { blob.position.set(x, y + 0.0015, z); blob.material.opacity = a; blob.visible = a > 0.02; },
+    setBlob(x, y, z, a, yaw = 0) { blob.position.set(x, y + 0.0015, z); blob.rotation.z = yaw; blob.material.opacity = a; blob.visible = a > 0.02; },
   };
 }
 
