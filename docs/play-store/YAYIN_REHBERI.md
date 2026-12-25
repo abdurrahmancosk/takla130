@@ -118,5 +118,16 @@ istediğin kanala yükle; sürüm kodu kendiliğinden artar.
 
 ---
 
+## 8. Sıradaki sürüm: R8 kod küçültme (yapılacak)
+
+Play Console, yüklenen AAB'de kod gösterme (R8 mapping) dosyası olmadığını uyarıyor. Uyarı yayını engellemez ama bir sonraki sürümde kaldırılmalı:
+
+1. `android/app/build.gradle` içinde `release` için `minifyEnabled false` değerini `true` yap.
+2. JavaScript'ten çağrılan Java köprü sınıflarını koru: `TaklaLan`, `TaklaAds`, `TaklaGames`, `TaklaStore` ve `addJavascriptInterface` yöntemleri. Kuralları `android/app/proguard-rules.pro` içine yaz. Adları değişirse oyun çalışmaz.
+3. CI'da derlemeyi bekle. Yeni AAB'de uyarının kalktığını Play Console'da kontrol et.
+4. Telefonda dene: ilk açılış, reklam, Wi-Fi odası, sıralama girişi, garaj.
+
+---
+
 ## Mağaza metinleri
 12 dilde ad, kısa ve tam açıklama: `MAGAZA_METINLERI.md`. Sürüm notları: `SURUM_NOTLARI.md`.
