@@ -5,9 +5,9 @@ Bu klasörde mağaza için gereken her şey var. Sırayla ilerle.
 | Dosya | Ne için |
 |---|---|
 | `ikon_512.png` | Uygulama simgesi (512×512) |
-| `one_cikan_gorsel_1024x500.png` | Öne çıkan görsel |
-| `ekran-goruntuleri/tel_*.png` | Telefon ekran görüntüleri (1920×1080) |
-| `ekran-goruntuleri/tablet_*.png` | 7" ve 10" tablet ekran görüntüleri (2560×1600) |
+| `one_cikan_gorsel_1024x500.png` | Öne çıkan görsel (`en_` ile başlayanı İngilizce giriş için) |
+| `ekran-goruntuleri/tel_*.jpg` | Telefon ekran görüntüleri (1920×1080) |
+| `ekran-goruntuleri/tablet_*.jpg` | 7" ve 10" tablet ekran görüntüleri (2560×1600) |
 | `../../GIZLILIK.md` | Gizlilik politikası (Play Console'a bağlantısı girilecek) |
 
 Gizlilik politikası bağlantısı:
@@ -66,8 +66,8 @@ Sonra **Actions → APK ve Play AAB derle → Run workflow**. Bittiğinde **Rele
 ### Mağaza girişi (Ana mağaza girişi)
 - **Kısa açıklama** ve **Tam açıklama**: aşağıdaki metinler.
 - **Simge**: `ikon_512.png`, **Öne çıkan görsel**: `one_cikan_gorsel_1024x500.png`.
-- **Telefon ekran görüntüleri**: `tel_1` … `tel_6` (İngilizce giriş için `en_tel_…`).
-- **7 inç ve 10 inç tablet**: `tablet_1` … `tablet_6` (ikisine de aynıları).
+- **Telefon ekran görüntüleri**: `tel_1` … `tel_7` (İngilizce giriş için `en_tel_…`).
+- **7 inç ve 10 inç tablet**: `tablet_1` … `tablet_7` (ikisine de aynıları).
 - Kategori: **Oyun → Yarış**. Etiketler: Yarış, Araba, Arcade.
 - İletişim e-postası: kendi e-posta adresin (Play'de herkese açık görünür).
 

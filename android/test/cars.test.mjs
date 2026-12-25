@@ -149,4 +149,18 @@ for (const c of CARS) {
   assert.ok(dist > 15 && stuck < 12, `${c.id} takılıp kaldı (yol ${dist.toFixed(0)} m, aynı yerde ${stuck.toFixed(1)} s)`); if (c.oneSided) assert.ok(worst < 3, `${c.id} ${worst.toFixed(1)} s ters kaldı`);
 }
 part('rastgele sürüş');
+
+// araç bir binanın içinde kalırsa ya da sayılar taşarsa oyun durmaz, araç yola geri konur; yanındaki araç etkilenmez
+for (const c of CARS) {
+  const g = game(c.id); g.startFree(); const S = g.player.car.S, B = g.makeDriver({ id: 'b', name: 'B', color: '#fff', isBot: true, motor: 'medium', gear: 'DENGE', view: 'proc', model: 'buggy' });
+  const fine = () => [...S.p, ...S.q, ...S.v, ...S.w, ...B.car.S.p, ...B.car.S.v].every(Number.isFinite) && Math.max(Math.abs(S.p[0]), Math.abs(S.p[2])) < 15 && S.p[1] > -1 && S.p[1] < 7;
+  g.drivers.push(B); g.botDrive = () => [0, 0]; const homes = []; W.query(0, 0, 20, homes);
+  for (const b of homes.filter(b => b.kind === 'building').slice(0, 12)) for (const f of [0, 0.6, 0.95]) {
+    g.place(g.player, b.center[0] + b.half[0] * f, b.center[2], 0.3); for (let i = 0; i < 90; i++) { g.tick(T, { thr: 1, st: 0.2 }); assert.ok(fine(), `${c.id} binanın içinde sayılar bozuldu`); }
+  }
+  for (const bad of [() => { S.p[0] = NaN; }, () => { S.v[1] = Infinity; }, () => { S.w[2] = 1e200; }, () => { S.q[3] = NaN; }]) {
+    g.place(g.player, 0, 0, 0); g.place(B, 0.2, 0, 0); g.tick(T, { thr: 0, st: 0 }); bad(); for (let i = 0; i < 30; i++) g.tick(T, { thr: 1, st: 0 }); assert.ok(fine(), c.id + ' bozuk sayıdan kurtulamadı');
+  }
+}
+part('taşma koruması');
 console.log('TÜM ARAÇ TESTLERİ GEÇTİ');

@@ -1,7 +1,7 @@
 // TAKLA-130 oyunu: menüler, oyun döngüsü, kamera, gösterge, mini harita, ağ olayları.
 import * as THREE from 'three';
 import { buildWorld, TRACKS, heightAt } from './world.js';
-import { createRenderer, buildCity, buildTrackDecor, loadCarModels, autoQuality, QUALITY, knock, updateFlying } from './render.js';
+import { createRenderer, buildCity, buildTrackDecor, loadCarModels, makeCarView, autoQuality, QUALITY, knock, updateFlying } from './render.js';
 import { Game, DIFF, quatFwd, quatUp } from './game.js';
 import { Net } from './net.js';
 import { Input } from './input.js';
@@ -13,7 +13,7 @@ import { CARS, carOf } from './cars.js';
 import { level, UNLOCKS, MEDALS, medal, bestMedal, target } from './progress.js';
 import { store } from './store.js';
 import { createGarage } from './garage.js';
-import { L, LANGS, setLang, detect, nf, dec } from './i18n.js';
+import { L, LANGS, setLang, detect, nf, dec, fmt } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const native = window.TaklaLan || null;
@@ -60,7 +60,6 @@ const game = new Game({ R, W, net, settings: S, hud, audio, buildDecor: (tr) => 
   onImpact: (d, a, kind) => { if (d === game.player) { audio.bump(Math.min(1, a / 2)); if (a > 1) vib(Math.min(70, 20 + a * 15)); if (kind === 'building' || kind === 'wall') { if (a > 1.1) hud.toast('ÇARPTI!', 700); } } },
 });
 
-function fmt(t) { if (!t && t !== 0) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1).replace('.', dec())}`; }
 let lastRecord = null;
 function saveBest(t, best) {           // önceki rekor kırıldıysa { key } döndürür (ilk rekor sayılmaz)
   if (!game.race || game.race.online) return null;
@@ -274,8 +273,9 @@ function showResults(list) {
   const body = $('resBody'); body.innerHTML = '';
   for (const r of list) {
     const tr = document.createElement('tr'); if (r.id === game.player?.id || r.id === net.me.id) tr.className = 'me';
-    tr.innerHTML = `<td>${r.dnf ? '–' : r.pos}</td><td></td><td>${r.dnf ? L('bitiremedi') : fmt(r.time)}</td><td>${r.best ? fmt(r.best) : '–'}</td>`;
+    tr.innerHTML = `<td>${r.dnf ? '–' : Number(r.pos) || '–'}</td><td></td><td>${r.dnf ? L('bitiremedi') : fmt(r.time)}</td><td>${r.best ? fmt(r.best) : '–'}</td>`;
     tr.children[1].textContent = r.name + (r.bot ? ' (' + L('bot') + ')' : ''); body.appendChild(tr);
+    if (r.car) { const c = document.createElement('span'); c.className = 'rcar'; c.textContent = L(carOf(r.car).name); tr.children[1].append(' ', c); }
   }
   const me = list.find(r => r.id === game.player?.id || r.id === net.me.id);
   $('resTitle').textContent = me && !me.dnf ? L('{0}. oldun!', me.pos) : L('Sonuçlar');
@@ -609,5 +609,12 @@ $('gl').addEventListener('webglcontextrestored', () => clearTimeout(ctxLost));
   if (!S.lang) { S.lang = detect(); save(); }
   S.lang = await setLang(S.lang);
   window.__ready = true; $('loading').hidden = true; show('sMenu'); requestAnimationFrame(loop);
+  // öteki araçların modellerini ve gölgelendiricilerini menüde boş dururken hazırla: ilk yarışın başında takılma olmasın
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  for (const c of CARS) {
+    await wait(350); while (state !== 'menu' || document.hidden) await wait(1000);
+    const v = makeCarView(R.Q.others, '#ffffff', c.id); try { await R.renderer.compileAsync(v.root, R.camera, R.scene); } catch (e) { } v.dispose();
+  }
+  window.__warm = true;
 })();
 window.__game = { game, net, W, S, input, score, garage, showResults, show, cam: (m) => { camMode = m; camInit = false; } };       // test için

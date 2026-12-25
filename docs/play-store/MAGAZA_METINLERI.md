@@ -10,17 +10,19 @@ TAKLA-130: Akrobatik RC Araba
 ```
 **Kısa açıklama**
 ```
-Mini şehirde rampalardan atla, takla at; botlara ve arkadaşlarına karşı yarış!
+Altı RC araçla mini şehirde atla, takla at; arkadaşlarına karşı yarış!
 ```
 **Tam açıklama**
 ```
-Gerçek bir akrobatik RC arabanın fiziğiyle mini bir şehirde sür. Rampalardan uç, havada takla at, ters dönsen de yola devam et!
+Mini bir şehirde altı farklı RC araçla sür, rampalardan uç, havada takla at! Gerçek bir akrobatik RC arabadan modellenen TAKLA-130 ters dönse de yola devam eder.
 
 🏁 6 pist: Merkez Turu, Rampa Turu, Büyük Tur, Yılan, Sekiz ve Atlama Kupası. Kolay, orta ve zor botlar.
 
+🚗 6 araç: TAKLA-130, Buggy, Canavar, Retro, Dozer ve Yarışçı. Her birinin ağırlığı, tutunması ve taklası farklı. Kilitli araçları da deneme sürüşüyle deneyebilirsin.
+
 🥇 Altın, gümüş ve bronz madalyalar. Kendi rekorunu kır.
 
-🎯 Her gün üç yeni görev. Puan topla, seviye atla, yeni araç renkleri aç.
+🎯 Her gün üç yeni görev. Puan topla, seviye atla, yeni araçlar ve renkler aç.
 
 🏆 Google Play Oyunlar ile günlük, haftalık, aylık ve tüm zamanlar sıralaması (giriş isteğe bağlı).
 
@@ -39,17 +41,19 @@ TAKLA-130: RC Stunt Car
 ```
 **Kısa açıklama**
 ```
-Jump off ramps, do flips and race bots and friends in a mini city!
+Six RC vehicles: jump off ramps, do flips and race bots and friends!
 ```
 **Tam açıklama**
 ```
-Drive a mini city with the physics of a real stunt RC car. Fly off ramps, flip in mid-air and keep going even upside down!
+Drive six different RC vehicles around a mini city, fly off ramps and flip in mid-air! TAKLA-130 is modelled on a real stunt RC car and keeps going even upside down.
 
 🏁 6 tracks: Center Loop, Ramp Loop, Grand Loop, Snake, Figure Eight and Jump Cup. Easy, medium and hard bots.
 
+🚗 6 vehicles: TAKLA-130, Buggy, Monster, Retro, Dozer and Racer. Each has its own weight, grip and flips. You can test drive the locked ones too.
+
 🥇 Gold, silver and bronze medals. Beat your own record.
 
-🎯 Three new missions every day. Earn points, level up and unlock new car colours.
+🎯 Three new missions every day. Earn points, level up and unlock new vehicles and colours.
 
 🏆 Daily, weekly, monthly and all-time leaderboards with Google Play Games (sign-in is optional).
 
@@ -68,17 +72,19 @@ TAKLA-130: Coche RC acrobático
 ```
 **Kısa açıklama**
 ```
-¡Salta rampas, da volteretas y compite con bots y amigos en una mini ciudad!
+Seis vehículos RC: salta rampas, da volteretas y compite con bots y amigos.
 ```
 **Tam açıklama**
 ```
-Conduce por una mini ciudad con la física de un coche RC acrobático real. ¡Vuela desde las rampas, voltea en el aire y sigue rodando incluso boca abajo!
+¡Conduce seis vehículos RC distintos por una mini ciudad, vuela desde las rampas y voltea en el aire! El TAKLA-130 reproduce un coche RC acrobático real y sigue rodando incluso boca abajo.
 
 🏁 6 circuitos: Vuelta Central, Vuelta de Rampas, Gran Vuelta, Serpiente, Ocho y Copa de Saltos. Bots fáciles, medios y difíciles.
 
+🚗 6 vehículos: TAKLA-130, Buggy, Monstruo, Retro, Bulldozer y Bólido. Cada uno con su peso, su agarre y sus volteretas. También puedes probar los bloqueados.
+
 🥇 Medallas de oro, plata y bronce. Supera tu propio récord.
 
-🎯 Tres misiones nuevas cada día. Gana puntos, sube de nivel y desbloquea colores.
+🎯 Tres misiones nuevas cada día. Gana puntos, sube de nivel y desbloquea vehículos y colores.
 
 🏆 Clasificación diaria, semanal, mensual e histórica con Google Play Juegos (inicio de sesión opcional).
 
@@ -97,17 +103,19 @@ TAKLA-130: Carro RC acrobático
 ```
 **Kısa açıklama**
 ```
-Salte rampas, dê cambalhotas e corra contra bots e amigos numa mini cidade!
+Seis veículos RC: salte rampas, dê cambalhotas e corra contra bots e amigos!
 ```
 **Tam açıklama**
 ```
-Dirija por uma mini cidade com a física de um carro RC acrobático real. Voe das rampas, gire no ar e continue rodando até de cabeça para baixo!
+Dirija seis veículos RC diferentes por uma mini cidade, voe das rampas e gire no ar! O TAKLA-130 reproduz um carro RC acrobático real e continua rodando até de cabeça para baixo.
 
 🏁 6 pistas: Volta Central, Volta das Rampas, Grande Volta, Cobra, Oito e Copa dos Saltos. Bots fáceis, médios e difíceis.
 
+🚗 6 veículos: TAKLA-130, Buggy, Monstro, Retrô, Bulldozer e Bólido. Cada um com seu peso, sua aderência e suas cambalhotas. Dá para testar até os bloqueados.
+
 🥇 Medalhas de ouro, prata e bronze. Bata seu próprio recorde.
 
-🎯 Três missões novas por dia. Ganhe pontos, suba de nível e libere novas cores.
+🎯 Três missões novas por dia. Ganhe pontos, suba de nível e libere veículos e cores.
 
 🏆 Ranking diário, semanal, mensal e geral com o Google Play Games (login opcional).
 
@@ -126,17 +134,19 @@ TAKLA-130 : voiture RC cascade
 ```
 **Kısa açıklama**
 ```
-Sautez, faites des saltos et affrontez bots et amis dans une mini ville !
+Six véhicules RC : sautez, faites des saltos, affrontez bots et amis !
 ```
 **Tam açıklama**
 ```
-Roulez dans une mini ville avec la physique d'une vraie voiture RC acrobatique. Décollez des tremplins, tournez en l'air et continuez même à l'envers !
+Pilotez six véhicules RC différents dans une mini ville, décollez des tremplins et tournez en l'air ! La TAKLA-130 reproduit une vraie voiture RC acrobatique et continue même à l'envers.
 
 🏁 6 circuits : Boucle Centre, Boucle des Tremplins, Grande Boucle, Serpent, Huit et Coupe des Sauts. Bots faciles, moyens et difficiles.
 
+🚗 6 véhicules : TAKLA-130, Buggy, Monstre, Rétro, Bulldozer et Bolide. Chacun a son poids, son adhérence et ses saltos. Vous pouvez aussi essayer ceux qui sont verrouillés.
+
 🥇 Médailles d'or, d'argent et de bronze. Battez votre propre record.
 
-🎯 Trois nouvelles missions par jour. Gagnez des points, montez de niveau et débloquez des couleurs.
+🎯 Trois nouvelles missions par jour. Gagnez des points, montez de niveau et débloquez véhicules et couleurs.
 
 🏆 Classements du jour, de la semaine, du mois et depuis toujours avec Google Play Jeux (connexion facultative).
 
@@ -155,17 +165,19 @@ TAKLA-130: RC-Stuntauto
 ```
 **Kısa açıklama**
 ```
-Rampen, Überschläge und Rennen gegen Bots und Freunde in einer Mini-Stadt!
+Sechs RC-Fahrzeuge: Rampen, Überschläge, Rennen gegen Bots und Freunde!
 ```
 **Tam açıklama**
 ```
-Fahre durch eine Mini-Stadt mit der Physik eines echten RC-Stuntautos. Flieg über Rampen, überschlag dich in der Luft und fahr sogar kopfüber weiter!
+Fahre sechs verschiedene RC-Fahrzeuge durch eine Mini-Stadt, flieg über Rampen und überschlag dich in der Luft! Der TAKLA-130 ist einem echten RC-Stuntauto nachgebaut und fährt sogar kopfüber weiter.
 
 🏁 6 Strecken: Zentrumsrunde, Rampenrunde, Große Runde, Schlange, Acht und Sprung-Cup. Leichte, mittlere und schwere Bots.
 
+🚗 6 Fahrzeuge: TAKLA-130, Buggy, Monster, Retro, Bulldozer und Rennwagen. Jedes mit eigenem Gewicht, eigener Haftung und eigenem Überschlag. Auch gesperrte Fahrzeuge kannst du Probe fahren.
+
 🥇 Gold-, Silber- und Bronzemedaillen. Brich deinen eigenen Rekord.
 
-🎯 Jeden Tag drei neue Missionen. Sammle Punkte, steig auf und schalte Autofarben frei.
+🎯 Jeden Tag drei neue Missionen. Sammle Punkte, steig auf und schalte Fahrzeuge und Farben frei.
 
 🏆 Tages-, Wochen-, Monats- und Gesamtrangliste mit Google Play Spiele (Anmeldung freiwillig).
 
@@ -184,17 +196,19 @@ TAKLA-130: трюки на RC-машине
 ```
 **Kısa açıklama**
 ```
-Прыгайте с трамплинов, делайте сальто и гоняйтесь с ботами и друзьями!
+Шесть RC-машин: прыгайте, делайте сальто, гоняйтесь с ботами и друзьями!
 ```
 **Tam açıklama**
 ```
-Катайтесь по мини-городу с физикой настоящей трюковой RC-машинки. Взлетайте с трамплинов, делайте сальто и продолжайте ехать даже вверх дном!
+Катайтесь по мини-городу на шести разных RC-машинах, взлетайте с трамплинов и делайте сальто! TAKLA-130 повторяет настоящую трюковую RC-машинку и едет даже вверх дном.
 
 🏁 6 трасс: Центральный круг, Круг трамплинов, Большой круг, Змейка, Восьмёрка и Кубок прыжков. Лёгкие, средние и сложные боты.
 
+🚗 6 машин: TAKLA-130, Багги, Монстр, Ретро, Бульдозер и Болид. У каждой свой вес, своё сцепление и своё сальто. Закрытые машины тоже можно взять на тест-драйв.
+
 🥇 Золотые, серебряные и бронзовые медали. Побейте свой рекорд.
 
-🎯 Три новых задания каждый день. Копите очки, повышайте уровень и открывайте цвета.
+🎯 Три новых задания каждый день. Копите очки, повышайте уровень и открывайте машины и цвета.
 
 🏆 Рейтинги за день, неделю, месяц и всё время в Google Play Играх (вход по желанию).
 
@@ -213,17 +227,19 @@ TAKLA-130: سيارة RC بهلوانية
 ```
 **Kısa açıklama**
 ```
-اقفز من المنحدرات واقلب السيارة وسابق الروبوتات والأصدقاء في مدينة صغيرة!
+ست مركبات RC: اقفز من المنحدرات واقلبها وسابق الروبوتات والأصدقاء!
 ```
 **Tam açıklama**
 ```
-قُد في مدينة صغيرة بفيزياء سيارة RC بهلوانية حقيقية. حلّق من المنحدرات، واقلب السيارة في الهواء، وواصل القيادة حتى وهي مقلوبة!
+قُد ست مركبات RC مختلفة في مدينة صغيرة، وحلّق من المنحدرات واقلبها في الهواء! صُممت TAKLA-130 على غرار سيارة RC بهلوانية حقيقية، وتواصل السير حتى وهي مقلوبة.
 
 🏁 6 حلبات: الحلقة المركزية، حلقة المنحدرات، الحلقة الكبرى، الأفعى، الثمانية وكأس القفز. روبوتات سهلة ومتوسطة وصعبة.
 
+🚗 6 مركبات: TAKLA-130 وباجي والوحش وريترو والجرافة وسيارة السباق. لكل منها وزن وتماسك وشقلبة مختلفة. ويمكنك تجربة قيادة المركبات المقفلة أيضًا.
+
 🥇 ميداليات ذهبية وفضية وبرونزية. حطّم رقمك القياسي.
 
-🎯 ثلاث مهام جديدة كل يوم. اجمع النقاط وارتقِ بالمستوى وافتح ألوانًا جديدة.
+🎯 ثلاث مهام جديدة كل يوم. اجمع النقاط وارتقِ بالمستوى وافتح مركبات وألوانًا جديدة.
 
 🏆 ترتيب يومي وأسبوعي وشهري ولكل الأوقات عبر ألعاب Google Play (تسجيل الدخول اختياري).
 
@@ -242,17 +258,19 @@ TAKLA-130: RC स्टंट कार
 ```
 **Kısa açıklama**
 ```
-मिनी शहर में रैंप से कूदें, पलटी मारें, बॉट्स और दोस्तों से रेस करें!
+छह RC गाड़ियाँ: रैंप से कूदें, पलटी मारें, बॉट्स और दोस्तों से रेस करें!
 ```
 **Tam açıklama**
 ```
-असली RC स्टंट कार की फ़िज़िक्स के साथ मिनी शहर में चलाएँ। रैंप से उड़ें, हवा में पलटी मारें और उल्टी होने पर भी चलते रहें!
+मिनी शहर में छह अलग-अलग RC गाड़ियाँ चलाएँ, रैंप से उड़ें और हवा में पलटी मारें! TAKLA-130 एक असली RC स्टंट कार पर आधारित है और उल्टी होने पर भी चलती रहती है।
 
 🏁 6 ट्रैक: सेंटर लूप, रैंप लूप, ग्रैंड लूप, साँप, आठ और जंप कप। आसान, मध्यम और कठिन बॉट।
 
+🚗 6 गाड़ियाँ: TAKLA-130, बग्गी, मॉन्स्टर, रेट्रो, डोज़र और रेसर। हर एक का वज़न, पकड़ और पलटी अलग है। लॉक गाड़ियों की भी टेस्ट ड्राइव ले सकते हैं।
+
 🥇 गोल्ड, सिल्वर और ब्रॉन्ज़ मेडल। अपना रिकॉर्ड तोड़ें।
 
-🎯 हर दिन तीन नए मिशन। पॉइंट कमाएँ, लेवल बढ़ाएँ और कार के नए रंग खोलें।
+🎯 हर दिन तीन नए मिशन। पॉइंट कमाएँ, लेवल बढ़ाएँ और नई गाड़ियाँ व रंग खोलें।
 
 🏆 Google Play Games के साथ दैनिक, साप्ताहिक, मासिक और सर्वकालिक लीडरबोर्ड (साइन इन वैकल्पिक)।
 
@@ -271,17 +289,19 @@ TAKLA-130：遥控特技车
 ```
 **Kısa açıklama**
 ```
-在迷你城市飞跃坡道、翻跟头，与机器人和朋友一较高下！
+六辆遥控车：飞跃坡道、翻跟头，与机器人和朋友一较高下！
 ```
 **Tam açıklama**
 ```
-在迷你城市中体验真实遥控特技车的物理手感。飞跃坡道、空中翻跟头，翻了个底朝天也能继续开！
+在迷你城市驾驶六种不同的遥控车，飞跃坡道，空中翻跟头！TAKLA-130 依照真实的遥控特技车制作，翻了个底朝天也能继续开。
 
 🏁 6 条赛道：中心环线、坡道环线、大环线、蛇形、8 字形和跳跃杯。机器人分简单、中等、困难。
 
+🚗 6 辆车：TAKLA-130、沙滩车、大脚怪、复古车、推土机和方程式。重量、抓地力和翻跟头各不相同，未解锁的车也能试驾。
+
 🥇 金、银、铜牌。不断打破自己的纪录。
 
-🎯 每天三个新任务。赚取积分、提升等级、解锁新车身颜色。
+🎯 每天三个新任务。赚取积分、提升等级、解锁新车辆和颜色。
 
 🏆 通过 Google Play 游戏查看每日、每周、每月和总排行榜（登录可选）。
 
@@ -300,17 +320,19 @@ TAKLA-130：RCスタントカー
 ```
 **Kısa açıklama**
 ```
-ミニシティでジャンプ、宙返り、ボットや友達とレース！
+6台のRCカーでジャンプ、宙返り、ボットや友達とレース！
 ```
 **Tam açıklama**
 ```
-本物のスタントRCカーの物理でミニシティを走ろう。ジャンプ台から飛び、空中で宙返り。ひっくり返ってもそのまま走れます！
+ミニシティを6種類のRCカーで走り、ジャンプ台から飛んで空中で宙返り！TAKLA-130は実在のスタントRCカーを再現し、ひっくり返ってもそのまま走れます。
 
 🏁 6コース：センターループ、ランプループ、グランドループ、スネーク、8の字、ジャンプカップ。ボットの強さは3段階。
 
+🚗 6台の車：TAKLA-130、バギー、モンスター、レトロ、ブルドーザー、レーサー。重さ、グリップ、宙返りがそれぞれ違います。未解放の車も試乗できます。
+
 🥇 ゴールド、シルバー、ブロンズメダル。自己ベストを更新しよう。
 
-🎯 毎日3つの新ミッション。ポイントを稼いでレベルアップ、新カラーを解放。
+🎯 毎日3つの新ミッション。ポイントを稼いでレベルアップ、新しい車とカラーを解放。
 
 🏆 Google Play ゲームでデイリー、ウィークリー、マンスリー、総合ランキング（ログインは任意）。
 
@@ -329,17 +351,19 @@ TAKLA-130: Mobil RC Akrobatik
 ```
 **Kısa açıklama**
 ```
-Lompat dari ramp, salto, dan balapan lawan bot serta teman di kota mini!
+Enam kendaraan RC: lompat, salto, dan balapan lawan bot serta teman!
 ```
 **Tam açıklama**
 ```
-Mengemudi di kota mini dengan fisika mobil RC akrobatik sungguhan. Terbang dari ramp, salto di udara, dan terus melaju walau terbalik!
+Kendarai enam kendaraan RC berbeda di kota mini, terbang dari ramp, dan salto di udara! TAKLA-130 dibuat berdasarkan mobil RC akrobatik sungguhan dan terus melaju walau terbalik.
 
 🏁 6 lintasan: Putaran Pusat, Putaran Ramp, Putaran Besar, Ular, Angka Delapan, dan Piala Lompat. Bot mudah, sedang, dan sulit.
 
+🚗 6 kendaraan: TAKLA-130, Buggy, Monster, Retro, Buldoser, dan Mobil Balap. Berat, cengkeraman, dan saltonya berbeda-beda. Kendaraan terkunci pun bisa diuji coba.
+
 🥇 Medali emas, perak, dan perunggu. Pecahkan rekormu sendiri.
 
-🎯 Tiga misi baru setiap hari. Kumpulkan poin, naik level, dan buka warna mobil baru.
+🎯 Tiga misi baru setiap hari. Kumpulkan poin, naik level, dan buka kendaraan serta warna baru.
 
 🏆 Peringkat harian, mingguan, bulanan, dan sepanjang masa dengan Google Play Game (masuk opsional).
 

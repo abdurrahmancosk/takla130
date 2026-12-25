@@ -304,7 +304,7 @@ function view(def, { root, paint, wheels, track }) {
   return {
     root, blob, wheels, def,
     setColor(c) { paint.color.set(c); },
-    dispose() { paint.dispose(); blob.geometry.dispose(); blob.material.dispose(); },      // geometriler ve ortak malzemeler önbellekte kalır
+    dispose() { paint.dispose(); blob.geometry.dispose(); blob.material.dispose(); root.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); },      // geometriler ve ortak malzemeler önbellekte kalır
     // steer: ön teker açısı (+ sağa), wb: fizik tekerleri (süspansiyon ezilmesi); uzak araçlarda verilmez
     setPose(p, q, th, steer = 0, wb = null) {
       root.position.set(p[0], p[1], p[2]); root.quaternion.set(q[0], q[1], q[2], q[3]);

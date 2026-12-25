@@ -29,6 +29,12 @@ export function detect() {
 export const nf = (n) => Math.round(n).toLocaleString(locale(), { useGrouping: true }).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 export const pct = (n) => (n / 100).toLocaleString(locale(), { style: 'percent' }).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٪', '%');   // %84 (tr) / 84% (en)
 export const dec = () => (1.5).toLocaleString(locale()).includes(',') ? ',' : '.';
+// süre: 69.96 -> 1:10,0 (önce onda bire yuvarlanır, sonra dakikaya bölünür; yoksa 1:010,0 ya da 0:60,0 çıkar)
+export function fmt(t) {
+  if (!t && t !== 0) return '–';
+  const d = Math.round(t * 10), s = d % 600;
+  return `${Math.floor(d / 600)}:${s < 100 ? '0' : ''}${Math.floor(s / 10)}${dec()}${s % 10}`;
+}
 
 const orig = new WeakMap(), origAttr = new WeakMap();
 function translateDom(root) {

@@ -177,13 +177,15 @@ export class Game {
       d.ground.mu = W.surfaceMu(x, z); d.car.P.grip = D.grip * (d.ground.mu < 0.8 ? D.gripOff : 1); list.push(d.ground);
       for (const o of others) {
         if (o.id === d.id) continue;
-        const dx = o.p[0] - x, dz = o.p[2] - z; if (dx * dx + dz * dz > 0.25) continue;
+        const dx = o.p[0] - x, dz = o.p[2] - z; if (!(dx * dx + dz * dz <= 0.25)) continue;     // bozuk sayı (NaN) da elenir
         // yandan temas bumps() ile çözülür (momentum); kutu yalnızca birinin üstüne konunca basılacak yüzeydir
         const me = others.find(q => q.id === d.id); if (Math.min(me.y1, o.y1) - Math.max(me.y0, o.y0) > ONTOP) continue;
         list.push(boxPoly([o.x, (o.y0 + o.y1) / 2, o.z], [o.hx, (o.y1 - o.y0) / 2, o.hz], Math.atan2(-o.uz, o.ux), 0.5, 'car'));
       }
       d.car.setWorld(list);
       d.car.step(h, d.ctrl[0], d.ctrl[1]);
+      // sayı taşması (ör. araç bir cismin içinde kaldıysa): aracı yola geri koy, yoksa sonraki her adım hata verir ve oyun donar
+      if (!isFinite(S.p[0] + S.p[1] + S.p[2] + S.v[0] + S.v[1] + S.v[2] + S.w[0] + S.w[1] + S.w[2] + S.q[0] + S.q[1] + S.q[2] + S.q[3])) { this.respawn(d); continue; }
       if (A) this.assist(d, A, st, h);
       this.impacts(d, h);
       this.watchdog(d, h);
@@ -198,7 +200,7 @@ export class Game {
     for (const [id, rv] of this.remotes) if (rv.cur) { const b = footprint(id, rv.cur.p, rv.cur.q, rv.view.def); b.v = rv.v || [0, 0, 0]; b.w = 0; B.push(b); }
     for (let i = 0; i < D.length; i++) for (let j = i + 1; j < B.length; j++) {
       const a = B[i], b = B[j], dx = a.x - b.x, dz = a.z - b.z;
-      if (dx * dx + dz * dz > 0.12 || Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) <= ONTOP) continue;
+      if (!(dx * dx + dz * dz <= 0.12) || Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) <= ONTOP) continue;
       // ayırma ekseni: iki dikdörtgenin dört kenar yönü
       let pen = 1e9, nx = 0, nz = 0, own = false;
       for (const [ax, az, mine] of [[a.ux, a.uz, true], [-a.uz, a.ux, true], [b.ux, b.uz, false], [-b.uz, b.ux, false]]) {
@@ -262,7 +264,7 @@ export class Game {
       if (!c.half || c.dead) continue;
       let m = -1e9, n = null;
       for (const pl of c.planes) { const v = pl.n[0] * x + pl.n[1] * y + pl.n[2] * z - pl.d; if (v > m) { m = v; n = pl.n; } }
-      if (Math.abs(n[1]) > 0.5) continue;                        // üstünde duruyor
+      if (!n || Math.abs(n[1]) > 0.5) continue;                  // üstünde duruyor
       let ext = 0.085;                                           // aracın bu yöndeki uzantısı + pay
       if (one) { const a = Math.min(1, Math.abs(n[0] * d.head[0] + n[2] * d.head[1])); ext = a * d.def.far + Math.sqrt(1 - a * a) * d.def.half[2] + 0.014; }
       if (m > ext) continue;
@@ -286,7 +288,7 @@ export class Game {
   // takıldı / ters / düştü kontrolü
   watchdog(d, h) {
     const S = d.car.S, sp = Math.hypot(S.v[0], S.v[2]), up = S.upY ?? 1;
-    if (S.p[1] < -0.5 || Math.abs(S.p[0]) > 14 || Math.abs(S.p[2]) > 14 || !isFinite(S.p[0])) { this.respawn(d); return; }
+    if (S.p[1] < -0.5 || S.p[1] > 6 || Math.abs(S.p[0]) > 14 || Math.abs(S.p[2]) > 14) { this.respawn(d); return; }
     // still: aracın yeri (4 cm) ve yönü (20°) değişmeden geçen süre. Hıza bakılmaz: sıkışan araç titrer, hızı sıfırlanmaz
     const a = d.anch, touch = S.hit || d.car.wheelsB.some(w => w.contact);
     if (d.stunt || Math.hypot(S.p[0] - a[0], S.p[2] - a[1]) > 0.04 || d.head[0] * a[2] + d.head[1] * a[3] < 0.94) { d.anch = [S.p[0], S.p[2], d.head[0], d.head[1]]; d.still = 0; } else d.still += h;
@@ -433,7 +435,8 @@ export class Game {
     }
   }
   makeResults(order, dnf) {
-    const list = order.slice().sort((a, b) => a.time - b.time).map((x, i) => ({ ...x, pos: i + 1 })).concat(dnf.map(x => ({ ...x, dnf: true })));
+    const car = (id) => (this.drivers.find(d => d.id === id)?.def || this.remotes.get(id)?.view.def)?.id;
+    const list = order.slice().sort((a, b) => a.time - b.time).map((x, i) => ({ ...x, pos: i + 1 })).concat(dnf.map(x => ({ ...x, dnf: true }))).map(x => ({ ...x, car: car(x.id) }));
     this.race.results = list; this.ctx.hud.results(list); return list;
   }
   // canlı sıralama (yerel + uzak)

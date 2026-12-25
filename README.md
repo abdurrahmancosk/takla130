@@ -1,6 +1,6 @@
 # TAKLA-130 Oyun
 
-TAKLA-130 akrobatik RC aracının Android oyunu. Araç, gerçek aracın fizik modeliyle sürülür: 203,6 g kütle, DC130 motorlar, 18650 pil, dişli oranları ve havasız TPU lastikler. Oyunda mini bir model şehir var. Caddelerde sürebilir, rampalardan atlayıp takla atabilir, botlara karşı yarışabilirsin. Aynı Wi-Fi'daki arkadaşlarınla birlikte de oynayabilirsin.
+TAKLA-130 akrobatik RC aracının Android oyunu. TAKLA-130 gerçek aracın fizik modeliyle sürülür: 203,6 g kütle, DC130 motorlar, 18650 pil, dişli oranları ve havasız TPU lastikler. Yanında beş araç daha var (aşağıda). Oyunda mini bir model şehir var. Caddelerde sürebilir, rampalardan atlayıp takla atabilir, botlara karşı yarışabilirsin. Aynı Wi-Fi'daki arkadaşlarınla birlikte de oynayabilirsin.
 
 Şu cihazlar için ayarlandı:
 - Xiaomi Redmi Note 9 Pro
@@ -8,6 +8,19 @@ TAKLA-130 akrobatik RC aracının Android oyunu. Araç, gerçek aracın fizik mo
 - Huawei MatePad 11.5S
 
 Grafik kalitesi cihaza göre kendiliğinden seçilir. Kare hızı düşerse çözünürlük otomatik olarak azalır.
+
+## Araçlar
+
+| Araç | Açılış | Özelliği |
+|---|---|---|
+| TAKLA-130 | baştan | gerçek araç; çift taraflı, ters dönse de sürer |
+| Buggy | baştan | çimde de tutunur, taklada en yükseğe zıplar |
+| Canavar | seviye 2 | kaldırımı ezip geçer, rakipleri iter |
+| Retro | seviye 3 | en dar virajı alır |
+| Dozer | seviye 5 | paletli, çok ağır, olduğu yerde döner |
+| Yarışçı | seviye 7 | en hızlısı; asfalta yapışır, çimde kayar |
+
+Kilitli araçlar garajda deneme sürüşüyle denenebilir. Botlar karışık araçlarla yarışır. Wi-Fi odasında herkes kendi aracıyla ya da ev sahibinin aracıyla yarışır. Araç tanımları `android/app/src/main/assets/game/js/cars.js` içinde, 3B modelleri `carmodels.js` içinde.
 
 ## APK nasıl oluşur?
 
@@ -37,12 +50,12 @@ Her derleme aynı anahtarla imzalanır ve sürüm numarası bir artar. Yeni APK 
 |---|---|
 | Sol yarı | ileri / geri (gerçek kumandanın sol çubuğu) |
 | Sağ yarı | sağa / sola (sağ çubuk) |
-| TAKLA | ileri giderken kısa bir geri darbesi verir; araç takla atar |
+| TAKLA | TAKLA-130'da ileri giderken kısa bir geri darbesi verir, öteki araçlarda yay aracı zıplatır; araç takla atar |
 | ↻ | aracı düzeltir (yarışta son kontrol noktasına koyar) |
 | ◉ | kamera: takip / uzak / üstten / sürücü |
 | Geri tuşu | duraklatır; ana menüde iki kez basınca çıkar |
 
-Araç çift taraflıdır: ters dönünce de aynı kontrollerle sürülür. Ayarlar'dan tek çubuk düzeni seçilebilir. Bluetooth oyun kolu da çalışır:
+TAKLA-130 çift taraflıdır: ters dönünce de aynı kontrollerle sürülür. Öteki araçlar ters kalırsa kendiliğinden düzelir. Ayarlar'dan tek çubuk düzeni seçilebilir. Bluetooth oyun kolu da çalışır:
 - sol çubuk: gaz,
 - sağ çubuk: direksiyon,
 - A: takla,
@@ -72,7 +85,10 @@ Araç çift taraflıdır: ters dönünce de aynı kontrollerle sürülür. Ayarl
 android/                      Android uygulaması (WebView kabuğu + Wi-Fi köprüsü)
   app/src/main/java/...       MainActivity.java, LanBridge.java (UDP yayını)
   app/src/main/assets/game/   oyunun kendisi (HTML + JavaScript, three.js)
-    js/physics.js             TAKLA-130 fizik modeli (simülasyonla aynı)
+    js/physics.js             araç fiziği (TAKLA-130 simülasyonla aynı)
+    js/cars.js                araç kataloğu, yaylı takla ve kendini düzeltme
+    js/carmodels.js           beş yeni aracın 3B modelleri
+    js/garage.js              garaj ekranı
     js/world.js               mini şehir, pistler, rampalar, çarpışma ızgarası
     js/game.js                sürüş, botlar, tur ve sıralama
     js/net.js                 aynı ağdaki oyuncular, oda, yarış senkronu
@@ -86,3 +102,7 @@ tools/three-indir.sh          three.js'i derleme sırasında indirir
 1. `bash tools/three-indir.sh` çalıştır.
 2. `android/app/src/main/assets/game` klasörünü bir yerel sunucuyla aç, örneğin `python -m http.server`.
 3. Aynı tarayıcıda iki sekme açarsan çok oyunculu mod sekmeler arasında çalışır.
+
+**Testler** (Node 22; her derlemede de çalışır):
+1. `node android/test/score.test.mjs` puan, görev ve madalyalar.
+2. `node android/test/cars.test.mjs` araçların fiziği, taklalar, botlar, çarpışma ve takılma.

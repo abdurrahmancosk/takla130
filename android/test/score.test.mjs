@@ -71,4 +71,8 @@ for (let n = 1; n < 30; n++) { assert.equal(level(levelAt(n)).n, n); assert.equa
 assert.equal(level(0).n, 1);
 assert.equal(medal('merkez', 3, target('merkez', 3, 0)), 0); assert.equal(medal('merkez', 3, 74), 1); assert.equal(medal('merkez', 3, 999), -1); assert.equal(medal('merkez', 3, undefined), -1);
 assert.equal(bestMedal('merkez', {}), -1); assert.equal(bestMedal('merkez', { merkez_3: { total: 90 }, merkez_1: { total: 20 } }), 0);
+// süre yazımı: yuvarlama dakikaya taşınır (1:09,96 -> 1:10,0; eskiden 1:010,0 çıkıyordu)
+const { fmt, setLang } = await import('../app/src/main/assets/game/js/i18n.js');
+for (const [t, x] of [[0, '0:00,0'], [9.94, '0:09,9'], [9.96, '0:10,0'], [59.94, '0:59,9'], [59.97, '1:00,0'], [69.96, '1:10,0'], [69.9, '1:09,9'], [125.25, '2:05,3'], [600, '10:00,0'], [null, '–']]) assert.equal(fmt(t), x);
+await setLang('en'); assert.equal(fmt(69.96), '1:10.0'); await setLang('tr');
 console.log('TÜM TESTLER GEÇTİ');
