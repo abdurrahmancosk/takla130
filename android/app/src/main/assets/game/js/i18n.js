@@ -32,7 +32,7 @@ export const dec = () => (1.5).toLocaleString(locale()).includes(',') ? ',' : '.
 const orig = new WeakMap(), origAttr = new WeakMap();
 function translateDom(root) {
   if (typeof document === 'undefined') return;
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement && /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement && (/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) || n.parentElement.closest('[translate=no]')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (!orig.has(n)) { const k = n.nodeValue.replace(/\s+/g, ' ').trim(); if (!k || !/[\p{L}]/u.test(k)) continue; orig.set(n, { k, raw: n.nodeValue }); }
     const o = orig.get(n), tr = L(o.k);

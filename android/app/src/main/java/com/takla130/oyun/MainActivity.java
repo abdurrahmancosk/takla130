@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -33,6 +34,8 @@ public class MainActivity extends Activity {
     private LanBridge lan;
     private AdsBridge ads;
     private GamesBridge games;
+    private StoreBridge store;
+    private static boolean lite = false;               // çizim süreci bir kez düştüyse bu oturumda hafif grafik
     private float[] safe = new float[] {0, 0, 0, 0};
 
     @Override
@@ -85,6 +88,18 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pushSafeArea();
             }
+
+            /** Sistem belleği boşaltmak için WebView'ın çizim sürecini kapatabilir. Yakalanmazsa bütün uygulama çöker. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view != web) return true;
+                lite = true;
+                root.removeView(web);
+                web.destroy();
+                web = null;
+                if (!isFinishing()) recreate();
+                return true;
+            }
         });
 
         lan = new LanBridge(this);
@@ -93,6 +108,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(ads, "TaklaAds");
         games = new GamesBridge(this, web);
         web.addJavascriptInterface(games, "TaklaGames");
+        store = new StoreBridge(this);
+        web.addJavascriptInterface(store, "TaklaStore");
 
         // ekran çentiği (ön kamera deliği) için güvenli kenar boşlukları -> CSS piksel
         ViewCompat.setOnApplyWindowInsetsListener(web, (v, insets) -> {
@@ -104,7 +121,7 @@ public class MainActivity extends Activity {
             return insets;
         });
 
-        if (state == null || web.restoreState(state) == null) web.loadUrl(START);
+        web.loadUrl(lite ? START + "?hafif=1" : START);     // oyunun durumu localStorage'da; WebView durumunu geri yüklemek gerekmez
 
         // Android 13+: geri hareketi (Android 16 hedefinde onBackPressed artık çağrılmıyor)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -112,6 +129,7 @@ public class MainActivity extends Activity {
         }
         ads.start();
         games.start();
+        if (state == null) store.start();
     }
 
     private void sendBack() {
@@ -168,9 +186,9 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        if (web != null) web.saveState(out);
+    protected void onStop() {
+        super.onStop();
+        if (store != null) store.onStop();
     }
 
     @Override

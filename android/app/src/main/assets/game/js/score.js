@@ -5,6 +5,7 @@
 // bu dönemde oynayanlar kalır; oyun okurken dönemi ayırıp puanı gösterir. "Toplam" tablosu düz ömür boyu toplamdır.
 
 import { L, dec } from './i18n.js';
+import { missionsFor, raceProgress } from './progress.js';
 
 export const TZ_MS = 3 * 3600e3;            // Türkiye: UTC+3
 export const BASE = 1e7;                    // dönem kodlaması çarpanı (dönem puanı < 10 milyon)
@@ -83,6 +84,25 @@ export class Score {
     const got = this.add(v); d.flip += got; this.save(); return got;
   }
 
+  // günün görevleri: [{ id, t, a, n, v, track, p (ilerleme), done }]
+  missions() {
+    const k = this.roll().day, mp = this.s.day.mis || [];
+    return missionsFor(k).map((m, i) => ({ ...m, p: Math.min(m.n, mp[i] || 0), done: (mp[i] || 0) >= m.n }));
+  }
+  // ilerleme ekle; bu adımda tamamlanan görevleri döndürür (ödülü çağıran ekler)
+  advance(inc) {
+    const done = [], ms = this.missions(), mp = this.s.day.mis = ms.map(m => m.p);
+    ms.forEach((m, i) => { const d = m.done ? 0 : inc(m); if (d > 0) { mp[i] = Math.min(m.n, mp[i] + d); if (mp[i] >= m.n) done.push(m); } });
+    return done;
+  }
+  // sürüş sırasında: takla sayısı ve gidilen mesafe (m)
+  drive(flips, dist) {
+    const done = this.advance(m => (m.id === 'flip10' ? flips : m.id === 'dist' ? dist : 0));
+    let got = 0; for (const m of done) got += this.add(m.v);
+    this.save();
+    return { done, got };
+  }
+
   // yarış bitti: o = { pos, racers, diff, track, len, laps, time, online, humans, record }
   // record = bu pist + tur için önceki rekor kırıldıysa true
   race(o) {
@@ -103,6 +123,7 @@ export class Score {
     const d = this.s.day;
     if (o.record && !d.rec.includes(o.recKey)) { d.rec.push(o.recKey); items.push({ t: 'Kendi rekorunu kırdın', v: R.record }); }
     if (!d.first) { d.first = true; items.push({ t: 'Günün ilk yarışı', v: R.firstRace }); }
+    for (const m of this.advance(m => raceProgress(m, o))) items.push({ t: 'Görev tamamlandı', v: m.v, mission: m });
     const want = items.reduce((a, b) => a + b.v, 0);
     const got = this.add(want);
     this.s.races++; if (o.pos === 1 && rivals > 0) this.s.wins++;

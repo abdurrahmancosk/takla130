@@ -25,7 +25,10 @@ jobs:
       - name: Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+
+      - name: Puan, görev ve madalya testleri
+        run: node android/test/score.test.mjs
 
       - name: three.js indir
         run: bash tools/three-indir.sh
